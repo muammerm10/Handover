@@ -149,8 +149,8 @@ function Home() {
             className="mt-6 max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground"
           >
             {L(
-              "Kargodan tuğla çıktı, satıcı “video kurgu” diyor. Handover, teslim anı videosunun her saniyesini çekim sürerken Monad'a mühürler: kimse sonradan kesemez, önceden çekip getiremez.",
-              "The parcel held a brick and the seller says the video is staged. Handover seals every second of the handover video on Monad while it is being recorded: nobody can cut it afterwards or bring footage shot earlier.",
+              "Kargodan salatalık çıktı, satıcı “video kurgu” diyor. Handover, teslim anı videosunun her saniyesini çekim sürerken Monad'a mühürler: kimse sonradan kesemez, önceden çekip getiremez.",
+              "The parcel held a cucumber and the seller says the video is staged. Handover seals every second of the handover video on Monad while it is being recorded: nobody can cut it afterwards or bring footage shot earlier.",
             )}
           </motion.p>
           <motion.div
@@ -288,7 +288,7 @@ function Home() {
       </section>
 
       {/* ---- neden monad ---- */}
-      <section id="neden" className="pb-16 sm:pb-20">
+      <section id="neden" className="pb-20 sm:pb-24">
         <SectionTitle
           n={L("02 / neden monad", "02 / why monad")}
           title={
@@ -315,15 +315,6 @@ function Home() {
             </div>
           ))}
         </div>
-      </section>
-
-      {/* ---- sınırlar ---- */}
-      <section className="mb-16 rounded-xl border-2 border-dashed border-foreground/40 p-6 text-sm leading-relaxed text-muted-foreground">
-        <span className="font-semibold text-foreground">{L("Neyi kanıtlamaz:", "What it does not prove:")}</span>{" "}
-        {L(
-          "görüntünün gerçek olduğunu. Handover, videonun kesilmediğini ve ne zaman çekildiğini kanıtlar; gerçek zamanlı üretilen sahte görüntüye karşı korumaz. Video dosya olarak gönderilmelidir: WhatsApp gibi uygulamalar yeniden kodlar ve doğrulama başarısız olur.",
-          "that the picture is real. Handover proves that a video was not cut and when it was shot; it does not protect against fake footage generated in real time. The video must be sent as a file: apps like WhatsApp re-encode it and verification fails.",
-        )}
       </section>
     </Shell>
   );

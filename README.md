@@ -9,7 +9,7 @@ Monad Blitz Kayseri v2 · 19 Aralık 2026
 
 ## Sorun
 
-Kargodan tuğla çıktı. Kutuyu açarken video çektiniz, ama satıcı "video kurgu" diyor. Sıradan bir video ne zaman çekildiğini de, kesilip kesilmediğini de kanıtlayamaz.
+Kargodan salatalık çıktı. Kutuyu açarken video çektiniz, ama satıcı "video kurgu" diyor. Sıradan bir video ne zaman çekildiğini de, kesilip kesilmediğini de kanıtlayamaz.
 
 ## Nasıl çalışıyor
 
