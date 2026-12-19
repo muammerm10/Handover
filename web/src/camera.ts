@@ -53,6 +53,7 @@ let startedAt = 0;
 let lastTx: Hex | null = null;
 let timer: number | undefined;
 let recording = false;
+let limitTuned = false;
 
 publicClient.watchBlockNumber({
   emitMissed: false,
@@ -96,6 +97,23 @@ async function poll() {
       args: [sessionId],
     });
     onChain = seals.filter((s) => s.sealedBlock !== 0).length;
+    // Oturum açıldıktan sonraki mühürler daha ucuz (forge ölçümü: ilk ≈72k, sonraki ≈54k gas).
+    // Ücret limitten kesildiği için limiti bir kez yeniden ölçüp düşür.
+    if (onChain > 0 && !limitTuned) {
+      limitTuned = true;
+      try {
+        const next = await httpClient.estimateContractGas({
+          address: sealRegistryAddress,
+          abi: sealRegistryAbi,
+          functionName: "seal",
+          args: [sessionId, 3599, `0x${"00".repeat(20)}`, 1, 0],
+          account: account.address,
+        });
+        gasLimit = (next * 12n) / 10n;
+      } catch {
+        limitTuned = false;
+      }
+    }
   } catch {
     /* geçici RPC hatası */
   }
@@ -195,6 +213,7 @@ async function start() {
   queue = Promise.resolve();
   sent = failed = onChain = 0;
   lastTx = null;
+  limitTuned = false;
 
   const mimeType = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
   recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_500_000 });
