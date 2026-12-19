@@ -52,6 +52,10 @@ export interface VerifyState {
   scan: { second: number; found: number } | null;
   stats: { matched: number; total: number; proven: number | null; medianGap: number | null };
   error: string | null;
+  /** Oturum bir bağlantıyla ya da elle verildiyse: yüklenen dosyanın O çekime ait olması beklenir. */
+  pinned: boolean;
+  /** Canlı görünümde mühür akışı durdu mu (çekim bitmiş, paylaşılan bağlantı). */
+  settled: boolean;
 }
 
 const idleVerdict = { tone: "none" as Tone, text: "Çekim bekleniyor" };
@@ -69,10 +73,15 @@ export const verifier = createStore<VerifyState>({
   scan: null,
   stats: { matched: 0, total: 0, proven: null, medianGap: null },
   error: null,
+  pinned: false,
+  settled: false,
 });
 
 let seals: (Seal | null)[] = [];
 let runId = 0;
+/** Bağlantıyla ya da elle verilen oturum; dosya doğrulanırken de hatırlanır. */
+let pinned: Hex | null = null;
+let lastChangeAt = 0;
 
 async function loadSeals(id: Hex): Promise<(Seal | null)[]> {
   if (!sealRegistryAddress) throw new Error("Kontrat adresi ayarlanmamış.");
@@ -119,10 +128,21 @@ async function liveTick() {
     if (verifier.get().mode !== "live" || verifier.get().sessionId !== sessionId) return;
     seals = list;
     const n = seals.filter(Boolean).length;
-    if (n === before && verifier.get().squares.length === seals.length) return;
+    const changed = n !== before || verifier.get().squares.length !== seals.length;
+    if (changed) lastChangeAt = performance.now();
+    // Birkaç saniyedir yeni mühür gelmiyorsa çekim bitmiştir: sayfa "canlı" değil "özet" gösterir.
+    const settled = n > 0 && performance.now() - lastChangeAt > 4000;
+    if (!changed && settled === verifier.get().settled) return;
+    const missing = seals.length - n;
     verifier.set({
       squares: liveSquares(seals),
-      verdict: n === 0 ? idleVerdict : { tone: "late", text: `Canlı · ${n} mühür zincirde` },
+      settled,
+      verdict:
+        n === 0
+          ? idleVerdict
+          : settled
+            ? { tone: "none", text: `${seals.length} saniyelik çekim zincirde mühürlü${missing ? ` · ${missing} mühür eksik` : ""}` }
+            : { tone: "late", text: `Canlı · ${n} mühür zincirde` },
       stats: { matched: n, total: seals.length, proven: null, medianGap: null },
       range: n ? await timeRange(seals) : "",
       error: null,
@@ -133,17 +153,20 @@ async function liveTick() {
 }
 
 /** Bir oturumu canlı izlemeye başlar. */
-export function follow(input: string) {
+export function follow(input: string, pin = false) {
   const id = SESSION_RE.exec(input)?.[0]?.toLowerCase() as Hex | undefined;
   if (!id) return false;
   const s = verifier.get();
+  if (pin) pinned = id;
+  else if (pinned && pinned !== id) return false; // bağlantıyla gelen oturum, yeni çekimler yüzünden değişmez
   if (s.mode === "live" && s.sessionId === id) return true;
   runId++;
+  lastChangeAt = performance.now();
   if (s.videoUrl) URL.revokeObjectURL(s.videoUrl);
   seals = [];
   verifier.set({
     mode: "live", phase: "idle", sessionId: id, fileName: null, videoUrl: null, squares: [],
-    verdict: idleVerdict, range: "", qr: null, scan: null, error: null,
+    verdict: idleVerdict, range: "", qr: null, scan: null, error: null, pinned: pinned === id, settled: false,
     stats: { matched: 0, total: 0, proven: null, medianGap: null },
   });
   history.replaceState(null, "", `?oturum=${id}`);
@@ -157,7 +180,7 @@ export function startLive() {
   started = true;
   window.setInterval(() => void liveTick(), 1000);
   const fromUrl = new URLSearchParams(location.search).get("oturum");
-  if (fromUrl) follow(fromUrl);
+  if (fromUrl) follow(fromUrl, true);
   // Oturum verilmediyse kontrattaki en yeni çekimi kendiliğinden takip et.
   try {
     publicClient.watchContractEvent({
@@ -218,6 +241,17 @@ export async function verifyFile(file: File) {
     }
     found ??= SESSION_RE.exec(file.name)?.[0];
     if (run !== runId) return;
+    // Bağlantıyla gelindiyse dosyanın O çekime ait olması gerekir. Dosyanın başı kesilmişse
+    // içerikten bulunamaz; o zaman bağlantıdaki çekimle karşılaştırılır ve kesik yer görünür.
+    if (pinned) {
+      if (found && found.toLowerCase() !== pinned) {
+        return fail(
+          "Bu video paylaşılan çekime ait değil",
+          `Dosya başka bir çekimin videosu (oturum ${found.slice(0, 10)}…). Bağlantıdaki çekimin videosu bu değil.`,
+        );
+      }
+      found ??= pinned;
+    }
     if (!found) {
       return fail(
         "Bu dosya için zincirde kayıt yok",
@@ -386,8 +420,9 @@ export function reset() {
   const s = verifier.get();
   if (s.videoUrl) URL.revokeObjectURL(s.videoUrl);
   seals = [];
+  pinned = null;
   verifier.set({
-    mode: "live", phase: "idle", sessionId: null, fileName: null, videoUrl: null, squares: [],
+    mode: "live", phase: "idle", sessionId: null, fileName: null, videoUrl: null, squares: [], pinned: false, settled: false,
     verdict: idleVerdict, range: "", qr: null, scan: null, error: null,
     stats: { matched: 0, total: 0, proven: null, medianGap: null },
   });

@@ -287,6 +287,39 @@ export async function startRecording() {
   void (navigator as any).wakeLock?.request("screen").catch(() => {});
 }
 
+/** Doğrulama bağlantısı: karşı taraf açınca çekimin zincirdeki özetini görür ve videoyu bırakır. */
+export function verifyLink(): string {
+  return new URL(`./verify.html?oturum=${sessionId}`, location.href).href;
+}
+
+/**
+ * Videoyu ve doğrulama bağlantısını telefonun paylaşım menüsüyle gönderir. Dosya paylaşımı
+ * desteklenmiyorsa bağlantıyı panoya kopyalar. Dönen değer ne yapıldığını söyler.
+ */
+export async function shareRecording(): Promise<"shared" | "copied" | "cancelled"> {
+  const { video } = camera.get();
+  const link = verifyLink();
+  const text = `Teslim videosu. Doğrulamak için bağlantıyı açıp bu video dosyasını bırakın: ${link}`;
+  try {
+    if (video && chunks.length) {
+      const type = recorder?.mimeType || "video/webm";
+      const file = new File(chunks, video.name, { type: type.split(";")[0] });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Handover", text });
+        return "shared";
+      }
+    }
+    if (navigator.share) {
+      await navigator.share({ title: "Handover", text, url: link });
+      return "shared";
+    }
+  } catch (e) {
+    if ((e as Error).name === "AbortError") return "cancelled";
+  }
+  await navigator.clipboard?.writeText(link);
+  return "copied";
+}
+
 export function stopRecording() {
   if (recorder?.state === "recording") {
     camera.set({ phase: "finishing" });

@@ -122,7 +122,7 @@ function Verify() {
               <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider opacity-70">
                 {s.mode === "live" ? (
                   <>
-                    <Radio className="size-3.5" /> Canlı görünüm
+                    <Radio className="size-3.5" /> {s.settled ? "Paylaşılan çekim" : "Canlı görünüm"}
                   </>
                 ) : (
                   <>
@@ -206,7 +206,7 @@ function Verify() {
               onClick={(e) => e.stopPropagation()}
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!follow(sessionText)) toast.error("Geçerli bir oturum numarası değil", { description: "0x ile başlayan 64 haneli numara bekleniyor." });
+                if (!follow(sessionText, true)) toast.error("Geçerli bir oturum numarası değil", { description: "0x ile başlayan 64 haneli numara bekleniyor." });
               }}
             >
               <input
@@ -230,6 +230,33 @@ function Verify() {
             ))}
           </div>
         )}
+
+        {/* ---- bağlantıyla gelen: özet zincirden, kanıt dosyadan ---- */}
+        <AnimatePresence>
+          {s.mode === "live" && s.settled && (
+            <motion.div
+              role="button"
+              tabIndex={0}
+              onClick={pick}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && pick()}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="dot-grid flex cursor-pointer flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed bg-card p-5 outline-none transition-colors hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border bg-background">
+                <Upload className="size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-semibold tracking-tight">Şimdi size gönderilen videoyu buraya bırakın</p>
+                <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">
+                  Bu sayfa yalnızca böyle bir çekimin zincirde mühürlü olduğunu gösterir. Elinizdeki videonun bu çekime ait
+                  olduğunu ve kesilmediğini görmek için dosyayı bırakın; karşılaştırma sizin tarayıcınızda yapılır.
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* ---- sonuç ---- */}
         {!empty && (

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Copy, Download, ExternalLink, Loader2, Scissors, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
+import { ArrowLeft, Copy, Download, ExternalLink, Loader2, Scissors, Share2, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { camera, mon, openCamera, refreshBalance, startRecording, stopRecording } from "@/camera-controller";
+import { camera, mon, openCamera, refreshBalance, shareRecording, startRecording, stopRecording } from "@/camera-controller";
 import { explorerTx, sealRegistryAddress } from "@/chain";
 import { Wordmark } from "@/components/shell";
 import { ConnectButton } from "@/components/connect-button";
@@ -52,6 +52,11 @@ function Camera() {
   const offset = s.dots.length - recent.length;
 
   const f = useStore(funding);
+  const share = async () => {
+    const result = await shareRecording();
+    if (result === "copied") toast.success("Doğrulama bağlantısı kopyalandı", { description: "Videoyu dosya olarak, bağlantıyla birlikte gönderin." });
+    if (result === "shared") toast.message("Video dosya olarak gitmeli", { description: "WhatsApp'ta 'belge' olarak gönderin; normal video gönderimi yeniden kodlar." });
+  };
   // Ücret ölçülmeden önce kaba eşik: 0,3 MON yaklaşık 20 saniyelik çekim.
   const needsFunds = !recording && !working && s.balance !== null && (s.capacity !== null ? s.capacity < 20 : s.balance < 300000000000000000n);
 
@@ -211,9 +216,12 @@ function Camera() {
                   exit={{ opacity: 0 }}
                   className="flex flex-wrap justify-end gap-2"
                 >
-                  <Button asChild size="lg">
+                  <Button size="lg" onClick={share}>
+                    <Share2 /> Paylaş
+                  </Button>
+                  <Button asChild size="lg" variant="outline">
                     <a href={s.video.url} download={s.video.name}>
-                      <Download /> Videoyu indir
+                      <Download /> İndir
                     </a>
                   </Button>
                   {s.cutVideo && (
