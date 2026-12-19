@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight, Moon, Sun } from "lucide-react";
 import { chain, sealRegistryAddress } from "@/chain";
+import { ConnectButton } from "@/components/connect-button";
 import { setTheme, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ export function Wordmark({ className, asText }: { className?: string; asText?: b
   return asText ? <span className={cls}>{inner}</span> : <a href="./index.html" className={cls}>{inner}</a>;
 }
 
-function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const theme = useTheme();
   const next = theme === "dark" ? "light" : "dark";
   return (
@@ -36,7 +37,7 @@ function ThemeToggle() {
       type="button"
       onClick={() => setTheme(next)}
       aria-label={next === "dark" ? "Koyu temaya geç" : "Açık temaya geç"}
-      className="ml-1 rounded-md p-2 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn("ml-1 rounded-md p-2 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", className)}
     >
       {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
     </button>
@@ -57,7 +58,7 @@ export function Shell({ children, current, wide }: { children: ReactNode; curren
                 href={l.href}
                 aria-current={current === l.href ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                  "rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:px-3",
                   current === l.href && "bg-accent text-foreground",
                 )}
               >
@@ -74,6 +75,7 @@ export function Shell({ children, current, wide }: { children: ReactNode; curren
               GitHub <ArrowUpRight className="size-3.5" />
             </a>
             <ThemeToggle />
+            <ConnectButton className="ml-2 max-md:hidden" />
           </nav>
         </div>
       </header>

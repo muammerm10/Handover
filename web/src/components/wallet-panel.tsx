@@ -18,9 +18,6 @@ export function WalletPanel() {
   useEffect(() => {
     void QRCode.toDataURL(s.address, { margin: 2, width: 320, color: { dark: "#111111", light: "#ffffff" } }).then(setQr);
   }, [s.address]);
-  useEffect(() => {
-    if (f.error) toast.error(f.error);
-  }, [f.error]);
 
   const copy = () => {
     void navigator.clipboard?.writeText(s.address);

@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Download, ExternalLink, Scissors, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
+import { ArrowLeft, Copy, Download, ExternalLink, Loader2, Scissors, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { camera, mon, openCamera, refreshBalance, startRecording, stopRecording } from "@/camera-controller";
 import { explorerTx, sealRegistryAddress } from "@/chain";
 import { Wordmark } from "@/components/shell";
-import { WalletPanel } from "@/components/wallet-panel";
+import { ConnectButton } from "@/components/connect-button";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
+import { connectAndFund, funding } from "@/funding";
 import { mount } from "@/lib/mount";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -51,6 +51,9 @@ function Camera() {
   const recent = s.dots.slice(-36);
   const offset = s.dots.length - recent.length;
 
+  const f = useStore(funding);
+  // Ücret ölçülmeden önce kaba eşik: 0,3 MON yaklaşık 20 saniyelik çekim.
+  const needsFunds = !recording && !working && s.balance !== null && (s.capacity !== null ? s.capacity < 20 : s.balance < 300000000000000000n);
 
   return (
     <div className="dark fixed inset-0 flex flex-col bg-black text-foreground">
@@ -85,32 +88,46 @@ function Camera() {
           )}
         </div>
 
-        <Drawer onOpenChange={(open) => open && void refreshBalance()}>
-          <DrawerTrigger asChild>
-            <button className="flex items-center gap-2 rounded-full bg-black/70 px-3 py-1.5 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <Wallet className="size-4" />
-              <span className="tnum">{s.balance === null ? "…" : `${mon(s.balance, 2)} MON`}</span>
-            </button>
-          </DrawerTrigger>
-          <DrawerContent className="dark text-foreground">
-            <div className="mx-auto w-full max-w-md px-4 pb-8">
-              <DrawerHeader className="px-0 text-left">
-                <DrawerTitle>Mühür cüzdanı</DrawerTitle>
-                <DrawerDescription>
-                  Bu tarayıcıda üretilen geçici bir anahtar: her saniyeyi onay sormadan mühürler ve yalnızca bu cihazda
-                  durur. Çekim için içinde biraz MON olmalı.
-                </DrawerDescription>
-              </DrawerHeader>
-              <div className="max-h-[62dvh] overflow-y-auto pb-1">
-                <WalletPanel />
-              </div>
-            </div>
-          </DrawerContent>
-        </Drawer>
+        <ConnectButton onDark />
       </div>
 
       <div className="flex-1" />
 
+      {/* bakiye yoksa: tek tıkla bağla ve yükle */}
+      <AnimatePresence>
+        {needsFunds && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="relative z-10 mx-4 mb-3 flex items-center gap-3 rounded-2xl bg-white p-3 pl-4 text-black"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">Çekim için MON gerekli</p>
+              <p className="text-xs text-neutral-600">
+                {f.available ? "Cüzdanınız bir kez onaylar; mühürler onaysız atılır." : "Mühür adresine testnet MON gönderin."}
+              </p>
+            </div>
+            {f.available ? (
+              <Button
+                className="shrink-0 bg-black text-white hover:bg-black/85"
+                disabled={f.busy !== null}
+                onClick={() => void connectAndFund("1", () => (void refreshBalance(), toast.success("1 MON yüklendi, çekime hazır")))}
+              >
+                {f.busy ? <Loader2 className="animate-spin" /> : <Wallet />}
+                {f.connected ? "1 MON yükle" : "Bağla ve 1 MON yükle"}
+              </Button>
+            ) : (
+              <Button
+                className="shrink-0 bg-black text-white hover:bg-black/85"
+                onClick={() => (void navigator.clipboard?.writeText(s.address), toast.success("Mühür adresi kopyalandı"))}
+              >
+                <Copy /> Adresi kopyala
+              </Button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* gözden kaçmaması gereken durum: bakiye bitiyor, mühür gönderilemedi */}
       <AnimatePresence>
         {s.warning && (

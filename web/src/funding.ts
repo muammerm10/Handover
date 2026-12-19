@@ -120,3 +120,25 @@ export async function refundToWallet(onDone?: () => void) {
     funding.set({ busy: null });
   }
 }
+
+/** Tek tıkla: bağlı değilse bağlar, ardından mühür cüzdanını fonlar. */
+export async function connectAndFund(amountMon: string, onDone?: () => void) {
+  if (!funding.get().connected) await connectWallet();
+  if (funding.get().connected) await fundSealWallet(amountMon, onDone);
+}
+
+/** Daha önce izin verilmişse cüzdanı onay sormadan yeniden bağlar. */
+async function restore() {
+  const p = provider();
+  if (!p) return;
+  try {
+    const accounts = (await p.request({ method: "eth_accounts" })) as Address[];
+    if (accounts[0]) {
+      funding.set({ connected: accounts[0] });
+      void refreshConnected();
+    }
+  } catch {
+    /* sessizce geç */
+  }
+}
+void restore();
