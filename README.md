@@ -82,7 +82,8 @@ forge test --gas-report
 
 ## Klasörler
 
-```ncontracts/   Foundry projesi: SealRegistry, 11 test, deploy betiği
+```
+contracts/   Foundry projesi: SealRegistry, 11 test, deploy betiği
 web/         Vite sitesi: index, screen, camera, verify
   src/match.ts               parça eşleştirme ve dosya parmak izi (saf fonksiyonlar)
   src/verdict.ts             tek cümlelik hüküm
@@ -93,4 +94,4 @@ web/         Vite sitesi: index, screen, camera, verify
   src/pages/                 React sayfaları
   src/components/            zaman çizgisi, kabuk, shadcn/ui bileşenleri
   src/qa.test.ts             QA senaryoları
-```n
+```
