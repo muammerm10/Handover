@@ -11,6 +11,19 @@ Monad Blitz Kayseri v2 · 19 Aralık 2026
 
 Kargodan salatalık çıktı. Kutuyu açarken video çektiniz, ama satıcı "video kurgu" diyor. Sıradan bir video ne zaman çekildiğini de, kesilip kesilmediğini de kanıtlayamaz.
 
+## Kimin için
+
+Bir şeyin el değiştirdiği ve sonradan "kanıtla" kavgası çıkan her an:
+
+| Kim | An | Kavga |
+|---|---|---|
+| Kargo alıcısı | Kutuyu açarken | "Kutudan tuğla çıktı." — "Video kurgu." |
+| Araç kiralayan | Teslim alırken ve iade ederken | "Bu çizik sizde oldu." |
+| Ev kiracısı | Anahtar teslimi | "Evi böyle teslim etmedim, depozitoyu vermiyorum." |
+| İkinci el alıcı | Ürünü teslim alırken | "Gönderdiğin görüntü eski." |
+
+Bu insanlar zaten video çekiyor. Handover o videoyu, karşı tarafın "sonradan çekilmiş, arası kesilmiş" diyemeyeceği bir kanıta çevirir. Kurulum gerekmez: kamera ve doğrulayıcı tarayıcıda açılır, doğrulama için yalnızca video dosyası yeterlidir.
+
 ## Nasıl çalışıyor
 
 Üç sayfa ve bir kontrat. Arka uç sunucusu yok; sayfalar doğrudan RPC ile konuşur.
@@ -38,6 +51,8 @@ Kod ekranı her blokta değişir; ölçtüğümüzde saniyede yaklaşık 3 blok 
 | | Değer |
 |---|---|
 | Blok hızı (WebSocket aboneliği, 8 sn) | ≈ 3,1 blok/sn |
+| Blok süresi (5.000 blok, zaman damgası) | 0,302 sn |
+| Mührün zincire girmesi (5 gerçek çekim, 73 mühür) | kameranın gördüğü bloktan 1–3 blok sonra (≈ 0,3–0,9 sn) |
 | İlk mühür, `eth_estimateGas` (testnet) | 84.406 gas |
 | Sonraki mühür, `eth_estimateGas` (testnet) | 67.147 gas |
 | Aynı ölçüm, `forge test --gas-report` (yerel EVM) | 71.732 / 54.441 gas |
@@ -63,6 +78,24 @@ Monad'da ücret kullanılan gas'tan değil gas limitinden kesilir. Kamera bu yü
 - Mührü zincire düşmeyen saniye için hüküm verilemez; doğrulayıcı o saniyeye "kesilmemiş" demez.
 - Oturumun sahibi, o oturum numarasıyla ilk işlemi gönderen adrestir. Bekleyen işlemleri gören biri oturum numarasını önden kullanırsa kameranın mühürleri reddedilir (çekim engellenir, sahte kanıt üretilemez).
 - Çekim ortasında ağ uzun süre koparsa o saniyelerin mührü düşer; kamera bunu kırmızı bir uyarıyla bildirir.
+- Karşı tarafın onayı (iki taraflı imza) henüz yok: çekimi tek bir cihaz mühürler.
+
+## Hackathon sonrası
+
+- **Telefon uygulaması.** Tarayıcı arka planda kayıt yapamaz; gerçek kullanım uygulama ister.
+- **İki taraflı teslim.** Teslim eden ve teslim alan, çekim bitince kendi cüzdanlarıyla onaylar; isteğe bağlı olarak depozito ya da ödeme bu onayla serbest kalır.
+- **Teslim ve iade karşılaştırması.** Aynı aracın ya da evin teslim ve iade videolarını yan yana gösteren ekran.
+- **Entegrasyon.** Kargo firması ve pazaryerleri: kurye teslimde kod ekranını gösterir, alıcı çeker; doğrulama linki uyuşmazlık kaydına eklenir.
+- **Geliştirici paketi.** `SealRegistry` ve kamera denetleyicisi başka uygulamalara eklenebilecek şekilde ayrı paketlenir.
+
+## Etkinlikten önce yapılanlar
+
+Kurallar gereği açıklıyoruz:
+
+- **Tasarım.** Fikir, akış ve sunum planı etkinlikten önce bir tasarım dokümanında yazıldı.
+- **Ölçümler.** Monad testnette blok süresi ve basit bir yazma işleminin gas'ı etkinlikten önce ölçüldü.
+- **Kod.** Bu repodaki kodun tamamı etkinlikte yazıldı; ilk commit 19 Aralık 10:50.
+- **Araçlar.** Geliştirme ve test sürecinde yapay zekâ kodlama ajanları (Claude) kullanıldı.
 
 ## Arayüz
 
