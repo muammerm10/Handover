@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { L } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type CellColor = "ok" | "late" | "bad" | "none" | "pending";
@@ -67,7 +68,7 @@ export function Timeline({
             whileHover={onSelect ? { y: -2 } : undefined}
             onClick={() => onSelect?.(cell.index)}
             className={cn(
-              "flex flex-col items-center justify-center rounded-lg outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              "flex flex-col items-center justify-center rounded-md border-2 border-ink outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               size === "md" ? "h-14" : "h-10",
               colors[cell.color],
               cell.color === "pending" && "animate-pulse",
@@ -77,7 +78,7 @@ export function Timeline({
           >
             <span className={cn("font-semibold leading-none", size === "md" ? "text-sm" : "text-xs")}>
               {cell.index + 1}
-              <span className="font-normal opacity-80">. sn</span>
+              <span className="font-normal opacity-80">{L(". sn", " s")}</span>
             </span>
             {size === "md" && <span className="mt-1 font-mono text-[10px] leading-none opacity-90">{cell.word}</span>}
           </motion.button>
@@ -96,10 +97,10 @@ export function Timeline({
 
 export function Legend() {
   const items: [CellColor, string, string][] = [
-    ["ok", "Yeşil", "tutuyor ve kod ekranı görünüyor: o anda çekildi"],
-    ["late", "Sarı", "tutuyor ama o saniye kanıtsız"],
-    ["bad", "Kırmızı", "kesilmiş, değiştirilmiş ya da sahte kod"],
-    ["none", "Gri", "mühür eksik"],
+    ["ok", L("Yeşil", "Green"), L("tutuyor ve kod ekranı görünüyor: o anda çekildi", "matches and the code screen is visible: recorded live")],
+    ["late", L("Sarı", "Yellow"), L("tutuyor ama o saniye kanıtsız", "matches but that second is unproven")],
+    ["bad", L("Kırmızı", "Red"), L("kesilmiş, değiştirilmiş ya da sahte kod", "cut, changed or a fake code")],
+    ["none", L("Gri", "Grey"), L("mühür eksik", "seal missing")],
   ];
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">

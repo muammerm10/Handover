@@ -66,7 +66,9 @@ Monad'da ücret kullanılan gas'tan değil gas limitinden kesilir. Kamera bu yü
 
 ## Arayüz
 
-React, Tailwind CSS, [shadcn/ui](https://ui.shadcn.com) ve [Motion](https://motion.dev). Mühürleme ve doğrulama mantığı arayüzden ayrıdır (`camera-controller.ts`, `verify-controller.ts`); React yalnızca durumu çizer. Kod ekranındaki QR'ın üzerinde bilerek hiçbir animasyon yoktur.
+React, Tailwind CSS, [shadcn/ui](https://ui.shadcn.com) ve [Motion](https://motion.dev). Görsel kimlik üründen gelir: kargo etiketi (kalın çerçeve, sert gölge), uyarı bandı sarısı ve mühür damgası. Türkçe ve İngilizce (`?lang=en`), açık ve koyu tema.
+
+Ana sayfadaki **demo** telefon ve MON gerektirmez: örnek bir kaydın saniyelerini kesebilir, değiştirebilir ya da kod ekranını gizleyebilirsiniz; hüküm gerçek doğrulayıcıdaki aynı `matchChunks` + `verdict` koduyla tarayıcıda hesaplanır. Mühürleme ve doğrulama mantığı arayüzden ayrıdır (`camera-controller.ts`, `verify-controller.ts`); React yalnızca durumu çizer. Kod ekranındaki QR'ın üzerinde bilerek hiçbir animasyon yoktur.
 
 ## Çalıştırma
 

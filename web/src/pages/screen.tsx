@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { ArrowLeft } from "lucide-react";
 import { httpClient, publicClient } from "@/chain";
 import { ThemeToggle, Wordmark } from "@/components/shell";
+import { L, lang, locale } from "@/lib/i18n";
 import { mount } from "@/lib/mount";
 import { cn } from "@/lib/utils";
 import { formatPayload } from "@/qrscan";
@@ -15,7 +16,9 @@ import { formatPayload } from "@/qrscan";
 function Screen() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [block, setBlock] = useState<{ number: bigint; hash: string } | null>(null);
-  const [status, setStatus] = useState("bağlanıyor…");
+  const [status, setStatus] = useState(L("bağlanıyor…", "connecting…"));
+  // Bağlantı durumu metinden değil, kendi durumundan okunur (metin çevrilir).
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     let lastShown = 0n;
@@ -74,9 +77,18 @@ function Screen() {
 
     const tick = window.setInterval(() => {
       const now = performance.now();
-      if (shown === 0) setStatus("bağlanıyor…");
-      else if (now - lastAt > 3000) setStatus(`bağlantı koptu · ${((now - lastAt) / 1000).toFixed(0)} sn`);
-      else setStatus(`${shown > 1 ? ((shown - 1) / ((lastAt - firstAt) / 1000)).toFixed(1).replace(".", ",") : "–"} kod/sn`);
+      const dec = (s: string) => (lang === "en" ? s : s.replace(".", ","));
+      if (shown === 0) {
+        setLive(false);
+        setStatus(L("bağlanıyor…", "connecting…"));
+      } else if (now - lastAt > 3000) {
+        setLive(false);
+        setStatus(L(`bağlantı koptu · ${((now - lastAt) / 1000).toFixed(0)} sn`, `connection lost · ${((now - lastAt) / 1000).toFixed(0)} s`));
+      } else {
+        setLive(true);
+        const rate = shown > 1 ? dec(((shown - 1) / ((lastAt - firstAt) / 1000)).toFixed(1)) : "–";
+        setStatus(L(`${rate} kod/sn`, `${rate} codes/s`));
+      }
     }, 500);
 
     // Ekran kararmasın.
@@ -93,8 +105,7 @@ function Screen() {
     };
   }, []);
 
-  const digits = (block ? block.number.toLocaleString("tr-TR") : "–").split("");
-  const live = !status.startsWith("bağlan");
+  const digits = (block ? block.number.toLocaleString(locale) : "–").split("");
   const beat = block ? Number(block.number % 12n) : -1;
 
   return (
@@ -103,7 +114,7 @@ function Screen() {
       <div className="flex w-full max-w-xl items-center justify-between gap-2">
         <a
           href="./index.html"
-          aria-label="Ana sayfaya dön"
+          aria-label={L("Ana sayfaya dön", "Back to home")}
           className="flex items-center gap-2 rounded-full border bg-card py-1.5 pl-2.5 pr-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="size-4" />
@@ -123,7 +134,7 @@ function Screen() {
 
       <div className="flex flex-col items-center gap-[1.6vmin]">
         <p className="flex items-center gap-2 font-mono text-[2.4vmin] uppercase tracking-[0.25em] text-muted-foreground">
-          <span className="h-px w-8 bg-border" /> canlı kod <span className="h-px w-8 bg-border" />
+          <span className="h-px w-8 bg-border" /> {L("canlı kod", "live code")} <span className="h-px w-8 bg-border" />
         </p>
 
         {/*
@@ -137,7 +148,7 @@ function Screen() {
           <canvas
             ref={canvas}
             className="aspect-square !h-auto !w-[min(82vw,52dvh)] [image-rendering:pixelated]"
-            aria-label="Blok numarası ve hash'ini taşıyan QR kod"
+            aria-label={L("Blok numarası ve hash'ini taşıyan QR kod", "QR code carrying the block number and hash")}
           />
         </div>
 
@@ -162,7 +173,7 @@ function Screen() {
       <div className="w-full max-w-xl rounded-3xl border bg-card px-5 py-4">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-mono text-[2.2vmin] uppercase tracking-widest text-muted-foreground">blok</p>
+            <p className="font-mono text-[2.2vmin] uppercase tracking-widest text-muted-foreground">{L("blok", "block")}</p>
             <p className="tnum flex font-mono text-[8.5vmin] font-semibold leading-none tracking-tight">
               {digits.map((ch, i) => (
                 <span key={i} className="relative inline-flex h-[1em] overflow-hidden">
@@ -191,7 +202,10 @@ function Screen() {
           </div>
         </div>
         <p className="mt-3 border-t pt-3 text-[2.5vmin] leading-snug text-muted-foreground">
-          Bu kod her blokta değişir ve önceden tahmin edilemez. Çekim boyunca kadrajda tutun.
+          {L(
+            "Bu kod her blokta değişir ve önceden tahmin edilemez. Çekim boyunca kadrajda tutun.",
+            "This code changes every block and cannot be predicted. Keep it in frame for the whole recording.",
+          )}
         </p>
       </div>
     </div>

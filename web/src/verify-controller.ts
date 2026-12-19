@@ -2,6 +2,7 @@
 // DOM'a dokunmaz; durum yayınlar.
 import type { Hex } from "viem";
 import { httpClient, publicClient, sealRegistryAbi, sealRegistryAddress } from "./chain";
+import { L, lang, locale } from "./lib/i18n";
 import { createStore } from "./lib/store";
 import { fingerprint, lateSeals, matchChunks, type MatchResult, type Seal } from "./match";
 import { scanVideo, type QrSample } from "./qrscan";
@@ -14,12 +15,16 @@ const OLD_GAP_BLOCKS = 600;
 /** Ölçülen blok süresi (≈3,1 blok/sn). */
 export const SECONDS_PER_BLOCK = 0.32;
 
+/** Ondalık ayırıcı: Türkçede virgül. */
+const dec = (s: string) => (lang === "en" ? s : s.replace(".", ","));
+
 function ago(blocks: number): string {
   const s = blocks * SECONDS_PER_BLOCK;
-  if (s < 90) return `${Math.round(s)} saniye`;
-  if (s < 5400) return `${Math.round(s / 60)} dakika`;
-  if (s < 172800) return `${Math.round(s / 3600)} saat`;
-  return `${Math.round(s / 86400)} gün`;
+  const unit = (n: number, tr: string, en: string) => L(`${n} ${tr}`, `${n} ${en}${n === 1 ? "" : "s"}`);
+  if (s < 90) return unit(Math.round(s), "saniye", "second");
+  if (s < 5400) return unit(Math.round(s / 60), "dakika", "minute");
+  if (s < 172800) return unit(Math.round(s / 3600), "saat", "hour");
+  return unit(Math.round(s / 86400), "gün", "day");
 }
 const SESSION_RE = /0x[0-9a-fA-F]{64}/;
 
@@ -58,7 +63,7 @@ export interface VerifyState {
   settled: boolean;
 }
 
-const idleVerdict = { tone: "none" as Tone, text: "Çekim bekleniyor" };
+const idleVerdict = { tone: "none" as Tone, text: L("Çekim bekleniyor", "Waiting for a recording") };
 
 export const verifier = createStore<VerifyState>({
   mode: "live",
@@ -67,7 +72,7 @@ export const verifier = createStore<VerifyState>({
   fileName: null,
   videoUrl: null,
   squares: [],
-  verdict: sealRegistryAddress ? idleVerdict : { tone: "bad", text: "Kontrat adresi ayarlanmamış" },
+  verdict: sealRegistryAddress ? idleVerdict : { tone: "bad", text: L("Kontrat adresi ayarlanmamış", "Contract address is not set") },
   range: "",
   qr: null,
   scan: null,
@@ -84,7 +89,7 @@ let pinned: Hex | null = null;
 let lastChangeAt = 0;
 
 async function loadSeals(id: Hex): Promise<(Seal | null)[]> {
-  if (!sealRegistryAddress) throw new Error("Kontrat adresi ayarlanmamış.");
+  if (!sealRegistryAddress) throw new Error(L("Kontrat adresi ayarlanmamış.", "Contract address is not set."));
   const raw = await httpClient.readContract({
     address: sealRegistryAddress,
     abi: sealRegistryAbi,
@@ -102,12 +107,16 @@ async function timeRange(list: (Seal | null)[]): Promise<string> {
     [Math.min(...blocks), Math.max(...blocks)].map((b) => httpClient.getBlock({ blockNumber: BigInt(b) })),
   );
   const d = (ts: bigint) => new Date(Number(ts) * 1000);
-  const day = d(first.timestamp).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
-  return `${day} · ${d(first.timestamp).toLocaleTimeString("tr-TR")}–${d(last.timestamp).toLocaleTimeString("tr-TR")} · blok ${first.number}–${last.number}`;
+  const day = d(first.timestamp).toLocaleDateString(locale, { day: "numeric", month: "long" });
+  return `${day} · ${d(first.timestamp).toLocaleTimeString(locale)}–${d(last.timestamp).toLocaleTimeString(locale)} · ${L("blok", "block")} ${first.number}–${last.number}`;
 }
 
 const blockWord = (seal: Seal) => `#${String(seal.sealedBlock).slice(-4)}`;
-const sealDetail = (seal: Seal) => `Mühür bloğu ${seal.sealedBlock} · kamera ${seal.seenBlock}. bloğu görüyordu · ${seal.length.toLocaleString("tr-TR")} bayt`;
+const sealDetail = (seal: Seal) =>
+  L(
+    `Mühür bloğu ${seal.sealedBlock} · kamera ${seal.seenBlock}. bloğu görüyordu · ${seal.length.toLocaleString(locale)} bayt`,
+    `Sealed in block ${seal.sealedBlock} · camera was seeing block ${seal.seenBlock} · ${seal.length.toLocaleString(locale)} bytes`,
+  );
 
 // ---------- canlı görünüm ----------
 function liveSquares(list: (Seal | null)[]): Square[] {
@@ -115,7 +124,7 @@ function liveSquares(list: (Seal | null)[]): Square[] {
   return list.map((seal, index) =>
     seal
       ? { index, seal, inFile: false, color: late[index] ? "late" : "ok", word: blockWord(seal), detail: sealDetail(seal) }
-      : { index, seal, inFile: false, color: "none", word: "eksik", detail: "Bu saniyenin mührü henüz zincirde yok." },
+      : { index, seal, inFile: false, color: "none", word: L("eksik", "missing"), detail: L("Bu saniyenin mührü henüz zincirde yok.", "The seal for this second is not on chain yet.") },
   );
 }
 
@@ -141,8 +150,14 @@ async function liveTick() {
         n === 0
           ? idleVerdict
           : settled
-            ? { tone: "none", text: `${seals.length} saniyelik çekim zincirde mühürlü${missing ? ` · ${missing} mühür eksik` : ""}` }
-            : { tone: "late", text: `Canlı · ${n} mühür zincirde` },
+            ? {
+                tone: "none",
+                text: L(
+                  `${seals.length} saniyelik çekim zincirde mühürlü${missing ? ` · ${missing} mühür eksik` : ""}`,
+                  `A ${seals.length}-second recording is sealed on chain${missing ? ` · ${missing} seals missing` : ""}`,
+                ),
+              }
+            : { tone: "late", text: L(`Canlı · ${n} mühür zincirde`, `Live · ${n} seals on chain`) },
       stats: { matched: n, total: seals.length, proven: null, medianGap: null },
       range: n ? await timeRange(seals) : "",
       error: null,
@@ -206,10 +221,10 @@ export function startLive() {
 function fileSquares(result: MatchResult): Square[] {
   return result.chunks.map((c) => {
     const seal = seals[c.index];
-    if (c.status === "ok") return { index: c.index, seal, inFile: true, color: "pending", word: blockWord(seal!), detail: "Parça tutuyor; kod ekranı denetleniyor…" };
-    if (c.status === "cut") return { index: c.index, seal, inFile: false, color: "bad", word: "kesilmiş", detail: "Bu saniye dosyadan çıkarılmış: mührü zincirde var, baytları dosyada yok." };
-    if (c.status === "modified") return { index: c.index, seal, inFile: true, color: "bad", word: "değişmiş", detail: "Bu saniyenin baytları mühürdeki özetle tutmuyor." };
-    return { index: c.index, seal, inFile: false, color: "none", word: "eksik", detail: "Bu saniyenin mührü zincire hiç düşmemiş." };
+    if (c.status === "ok") return { index: c.index, seal, inFile: true, color: "pending", word: blockWord(seal!), detail: L("Parça tutuyor; kod ekranı denetleniyor…", "Chunk matches; checking the code screen…") };
+    if (c.status === "cut") return { index: c.index, seal, inFile: false, color: "bad", word: L("kesilmiş", "cut"), detail: L("Bu saniye dosyadan çıkarılmış: mührü zincirde var, baytları dosyada yok.", "This second was removed from the file: its seal is on chain, its bytes are not in the file.") };
+    if (c.status === "modified") return { index: c.index, seal, inFile: true, color: "bad", word: L("değişmiş", "changed"), detail: L("Bu saniyenin baytları mühürdeki özetle tutmuyor.", "The bytes of this second do not match the sealed hash.") };
+    return { index: c.index, seal, inFile: false, color: "none", word: L("eksik", "missing"), detail: L("Bu saniyenin mührü zincire hiç düşmemiş.", "The seal for this second never reached the chain.") };
   });
 }
 
@@ -219,7 +234,7 @@ export async function verifyFile(file: File) {
   if (prev.videoUrl) URL.revokeObjectURL(prev.videoUrl);
   verifier.set({
     mode: "file", phase: "loading", fileName: file.name, videoUrl: null, squares: [],
-    verdict: { tone: "none", text: "Doğrulanıyor…" }, range: "", qr: null, scan: null, error: null,
+    verdict: { tone: "none", text: L("Doğrulanıyor…", "Verifying…") }, range: "", qr: null, scan: null, error: null,
     stats: { matched: 0, total: 0, proven: null, medianGap: null },
   });
   const fail = (text: string, error: string) => verifier.set({ phase: "error", verdict: { tone: "bad", text }, error });
@@ -246,16 +261,22 @@ export async function verifyFile(file: File) {
     if (pinned) {
       if (found && found.toLowerCase() !== pinned) {
         return fail(
-          "Bu video paylaşılan çekime ait değil",
-          `Dosya başka bir çekimin videosu (oturum ${found.slice(0, 10)}…). Bağlantıdaki çekimin videosu bu değil.`,
+          L("Bu video paylaşılan çekime ait değil", "This video does not belong to the shared recording"),
+          L(
+            `Dosya başka bir çekimin videosu (oturum ${found.slice(0, 10)}…). Bağlantıdaki çekimin videosu bu değil.`,
+            `The file is the video of another recording (session ${found.slice(0, 10)}…). It is not the recording in the link.`,
+          ),
         );
       }
       found ??= pinned;
     }
     if (!found) {
       return fail(
-        "Bu dosya için zincirde kayıt yok",
-        "Dosyanın başı hiçbir oturumla eşleşmiyor: bu uygulamayla çekilmemiş, yeniden kodlanmış (örn. WhatsApp) ya da başı kesilmiş olabilir.",
+        L("Bu dosya için zincirde kayıt yok", "No on-chain record for this file"),
+        L(
+          "Dosyanın başı hiçbir oturumla eşleşmiyor: bu uygulamayla çekilmemiş, yeniden kodlanmış (örn. WhatsApp) ya da başı kesilmiş olabilir.",
+          "The start of the file matches no session: it may not have been recorded with this app, may have been re-encoded (e.g. by WhatsApp), or its beginning was cut.",
+        ),
       );
     }
     const sessionId = found.toLowerCase() as Hex;
@@ -278,7 +299,7 @@ export async function verifyFile(file: File) {
     if (matched === 0) return verifier.set({ phase: "done" });
     await checkQr(videoUrl, result, late, run, v);
   } catch (e) {
-    if (run === runId) fail("Doğrulanamadı", (e as Error).message.split("\n")[0]);
+    if (run === runId) fail(L("Doğrulanamadı", "Could not verify"), (e as Error).message.split("\n")[0]);
   }
 }
 
@@ -298,7 +319,7 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   verifier.set({
     phase: "scanning",
     scan: { second: 0, found: 0 },
-    verdict: v.tone === "bad" ? v : { tone: "none", text: `${v.text} · kod ekranı denetleniyor…` },
+    verdict: v.tone === "bad" ? v : { tone: "none", text: L(`${v.text} · kod ekranı denetleniyor…`, `${v.text} · checking the code screen…`) },
   });
 
   const samples = await scanVideo(url, 0.12, (t, found) => {
@@ -358,32 +379,62 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
     const base = sealDetail(sq.seal);
     if (state === "fake") {
       fake++;
-      return { ...sq, qrBlock, color: "bad", word: "sahte kod", detail: `Karedeki kod zincirdeki blokla tutmuyor. ${base}` };
+      return { ...sq, qrBlock, color: "bad", word: L("sahte kod", "fake code"), detail: L(`Karedeki kod zincirdeki blokla tutmuyor. ${base}`, `The code in the frame does not match the block on chain. ${base}`) };
     }
     if (state === "old") {
       old++;
       const gap = sq.seal.sealedBlock - qrBlock!;
       oldestGap = Math.max(oldestGap, gap);
-      return { ...sq, qrBlock, color: "bad", word: "eski görüntü", detail: `Karedeki kod ${qrBlock}. bloktan: mühürden ${ago(gap)} önce. Bu görüntü önceden çekilmiş. ${base}` };
+      return {
+        ...sq, qrBlock, color: "bad", word: L("eski görüntü", "old footage"),
+        detail: L(
+          `Karedeki kod ${qrBlock}. bloktan: mühürden ${ago(gap)} önce. Bu görüntü önceden çekilmiş. ${base}`,
+          `The code in the frame is from block ${qrBlock}: ${ago(gap)} before the seal. This footage was recorded earlier. ${base}`,
+        ),
+      };
     }
     if (state === "stale") {
       yellow++;
-      return { ...sq, qrBlock, color: "late", word: "kod eski", detail: `Karedeki kod ${qrBlock}. bloktan; mühür ondan ${sq.seal.sealedBlock - qrBlock!} blok sonra. ${base}` };
+      return {
+        ...sq, qrBlock, color: "late", word: L("kod eski", "stale code"),
+        detail: L(
+          `Karedeki kod ${qrBlock}. bloktan; mühür ondan ${sq.seal.sealedBlock - qrBlock!} blok sonra. ${base}`,
+          `The code in the frame is from block ${qrBlock}; the seal came ${sq.seal.sealedBlock - qrBlock!} blocks later. ${base}`,
+        ),
+      };
     }
     if (!state && bridged.has(sq.index)) {
       green++;
-      return { ...sq, color: "ok", detail: `Bu saniyede kod okunamadı, ama bir önceki ve bir sonraki saniyede doğrulandı. ${base}` };
+      return {
+        ...sq, color: "ok",
+        detail: L(
+          `Bu saniyede kod okunamadı, ama bir önceki ve bir sonraki saniyede doğrulandı. ${base}`,
+          `The code could not be read in this second, but it was verified in the second before and after. ${base}`,
+        ),
+      };
     }
     if (!state) {
       yellow++;
-      return { ...sq, color: "late", word: "QR yok", detail: `Bu saniyede kod ekranı okunamadı: ne zaman çekildiği kanıtsız. ${base}` };
+      return {
+        ...sq, color: "late", word: L("QR yok", "no QR"),
+        detail: L(
+          `Bu saniyede kod ekranı okunamadı: ne zaman çekildiği kanıtsız. ${base}`,
+          `The code screen could not be read in this second: when it was recorded is unproven. ${base}`,
+        ),
+      };
     }
     if (late[sq.index]) {
       yellow++;
-      return { ...sq, qrBlock, color: "late", word: "geç mühür", detail: `Mühür zincire geç girmiş (yeniden gönderilmiş). ${base}` };
+      return { ...sq, qrBlock, color: "late", word: L("geç mühür", "late seal"), detail: L(`Mühür zincire geç girmiş (yeniden gönderilmiş). ${base}`, `The seal reached the chain late (it was resent). ${base}`) };
     }
     green++;
-    return { ...sq, qrBlock, color: "ok", detail: `Kod ekranı ${qrBlock}. bloğu gösteriyor, mühür ${sq.seal.sealedBlock - qrBlock!} blok sonra. ${base}` };
+    return {
+      ...sq, qrBlock, color: "ok",
+      detail: L(
+        `Kod ekranı ${qrBlock}. bloğu gösteriyor, mühür ${sq.seal.sealedBlock - qrBlock!} blok sonra. ${base}`,
+        `The code screen shows block ${qrBlock}; the seal came ${sq.seal.sealedBlock - qrBlock!} blocks later. ${base}`,
+      ),
+    };
   });
 
   const n = matched.length;
@@ -391,7 +442,10 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : null;
   const gapText =
     median !== null
-      ? ` Çekim ile mühür arası ortanca ${median} blok (≈${(median * SECONDS_PER_BLOCK).toFixed(1).replace(".", ",")} sn), en fazla ${gaps[gaps.length - 1]} blok.`
+      ? L(
+          ` Çekim ile mühür arası ortanca ${median} blok (≈${dec((median * SECONDS_PER_BLOCK).toFixed(1))} sn), en fazla ${gaps[gaps.length - 1]} blok.`,
+          ` Median gap between capture and seal: ${median} blocks (≈${dec((median * SECONDS_PER_BLOCK).toFixed(1))} s), at most ${gaps[gaps.length - 1]} blocks.`,
+        )
       : "";
 
   // Eşleştirme hükmü kırmızıysa o kalır; eksik mühür varsa (gri) o bilgi de korunur.
@@ -404,20 +458,56 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   let qr: VerifyState["qr"];
   let final: { tone: Tone; text: string };
   if (fake > 0) {
-    qr = { tone: "bad", text: `${fake} saniyede karedeki kod zincirdeki blokla tutmuyor. Görüntü sahte bir kod ekranı içeriyor.` };
-    final = { tone: "bad", text: v.tone === "bad" ? `${v.text} · ${fake} saniyede sahte kod` : `${fake} saniyede sahte kod ekranı` };
+    qr = {
+      tone: "bad",
+      text: L(
+        `${fake} saniyede karedeki kod zincirdeki blokla tutmuyor. Görüntü sahte bir kod ekranı içeriyor.`,
+        `In ${fake} seconds the code in the frame does not match the block on chain. The footage contains a fake code screen.`,
+      ),
+    };
+    final = {
+      tone: "bad",
+      text:
+        v.tone === "bad"
+          ? L(`${v.text} · ${fake} saniyede sahte kod`, `${v.text} · fake code in ${fake} seconds`)
+          : L(`${fake} saniyede sahte kod ekranı`, `Fake code screen in ${fake} seconds`),
+    };
   } else if (old > 0) {
-    qr = { tone: "bad", text: `${old} saniyede karedeki kod gerçek ama eski: mühürden ${ago(oldestGap)} önceki bloklardan. Görüntü o anda çekilmemiş, önceden çekilip sonradan mühürlenmiş.` };
-    final = { tone: "bad", text: v.tone === "bad" ? `${v.text} · görüntü ${ago(oldestGap)} eski` : `Önceden çekilmiş · kodlar ${ago(oldestGap)} eski` };
+    qr = {
+      tone: "bad",
+      text: L(
+        `${old} saniyede karedeki kod gerçek ama eski: mühürden ${ago(oldestGap)} önceki bloklardan. Görüntü o anda çekilmemiş, önceden çekilip sonradan mühürlenmiş.`,
+        `In ${old} seconds the code in the frame is real but old: from blocks ${ago(oldestGap)} before the seal. The footage was not recorded live; it was recorded earlier and sealed later.`,
+      ),
+    };
+    final = {
+      tone: "bad",
+      text:
+        v.tone === "bad"
+          ? L(`${v.text} · görüntü ${ago(oldestGap)} eski`, `${v.text} · footage is ${ago(oldestGap)} old`)
+          : L(`Önceden çekilmiş · kodlar ${ago(oldestGap)} eski`, `Recorded earlier · codes are ${ago(oldestGap)} old`),
+    };
   } else if (green === 0) {
-    qr = { tone: "late", text: "Karelerde geçerli kod ekranı yok. Parçalar tutuyor, ama ne zaman çekildiği kanıtlanamıyor: önceden çekilmiş bir görüntü de böyle mühürlenebilir." };
-    final = combine("late", "Kesilmemiş · ama ne zaman çekildiği kanıtsız", "kod ekranı yok");
+    qr = {
+      tone: "late",
+      text: L(
+        "Karelerde geçerli kod ekranı yok. Parçalar tutuyor, ama ne zaman çekildiği kanıtlanamıyor: önceden çekilmiş bir görüntü de böyle mühürlenebilir.",
+        "No valid code screen in the frames. The chunks match, but when it was recorded cannot be proven: footage recorded earlier could be sealed the same way.",
+      ),
+    };
+    final = combine("late", L("Kesilmemiş · ama ne zaman çekildiği kanıtsız", "Not cut · but when it was recorded is unproven"), L("kod ekranı yok", "no code screen"));
   } else if (yellow > 0) {
-    qr = { tone: "late", text: `Kod ekranı ${n} saniyenin ${green} tanesinde doğrulandı, ${yellow} saniye kanıtsız.${gapText}` };
-    final = combine("late", `Kesilmemiş · ${yellow} saniye kanıtsız`, `${yellow} saniye kanıtsız`);
+    qr = {
+      tone: "late",
+      text: L(
+        `Kod ekranı ${n} saniyenin ${green} tanesinde doğrulandı, ${yellow} saniye kanıtsız.${gapText}`,
+        `The code screen was verified in ${green} of ${n} seconds; ${yellow} seconds are unproven.${gapText}`,
+      ),
+    };
+    final = combine("late", L(`Kesilmemiş · ${yellow} saniye kanıtsız`, `Not cut · ${yellow} seconds unproven`), L(`${yellow} saniye kanıtsız`, `${yellow} seconds unproven`));
   } else {
-    qr = { tone: "ok", text: `Kod ekranı ${n} saniyenin hepsinde doğrulandı.${gapText}` };
-    final = combine("ok", "Kesintisiz · o anda çekildi", "kod ekranı her saniyede doğrulandı");
+    qr = { tone: "ok", text: L(`Kod ekranı ${n} saniyenin hepsinde doğrulandı.${gapText}`, `The code screen was verified in all ${n} seconds.${gapText}`) };
+    final = combine("ok", L("Kesintisiz · o anda çekildi", "Uninterrupted · recorded live"), L("kod ekranı her saniyede doğrulandı", "code screen verified in every second"));
   }
 
   verifier.set({

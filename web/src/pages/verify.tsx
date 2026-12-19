@@ -7,6 +7,7 @@ import { Shell } from "@/components/shell";
 import { Legend, Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { L, lang } from "@/lib/i18n";
 import { mount } from "@/lib/mount";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -20,11 +21,14 @@ const tones: Record<Tone, { box: string; icon: ReactNode; bar: string }> = {
   none: { box: "border-border bg-card text-foreground", bar: "bg-zinc-300 dark:bg-zinc-600", icon: <CircleDashed className="size-full" /> },
 };
 
+/** Ondalık ayırıcı: Türkçede virgül. */
+const dec = (s: string) => (lang === "en" ? s : s.replace(".", ","));
+
 function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="rounded-xl border bg-card px-4 py-3">
+    <div className="panel-flat px-4 py-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="tnum mt-1 text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="tnum font-display mt-1 text-2xl font-bold">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -102,7 +106,7 @@ function Verify() {
         {/* ---- hüküm ---- */}
         <motion.section
           layout
-          className={cn("relative overflow-hidden rounded-2xl border p-6 transition-colors duration-500 sm:p-7", tone.box)}
+          className={cn("hard relative overflow-hidden rounded-xl border-2 !border-foreground p-6 transition-colors duration-500 sm:p-7", tone.box)}
         >
           <span className={cn("absolute inset-y-0 left-0 w-1.5 transition-colors duration-500", tone.bar)} />
           <div className="flex flex-wrap items-center gap-5">
@@ -122,7 +126,7 @@ function Verify() {
               <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider opacity-70">
                 {s.mode === "live" ? (
                   <>
-                    <Radio className="size-3.5" /> {s.settled ? "Paylaşılan çekim" : "Canlı görünüm"}
+                    <Radio className="size-3.5" /> {s.settled ? L("Paylaşılan çekim", "Shared recording") : L("Canlı görünüm", "Live view")}
                   </>
                 ) : (
                   <>
@@ -137,7 +141,7 @@ function Verify() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.22 }}
-                  className="mt-1 text-balance text-2xl font-semibold tracking-tight sm:text-4xl"
+                  className="font-display mt-1 text-balance text-3xl font-extrabold sm:text-5xl"
                 >
                   {s.verdict.text}
                 </motion.h1>
@@ -148,10 +152,10 @@ function Verify() {
             </div>
             <div className="flex gap-2">
               <Button onClick={pick} size="lg" disabled={busy}>
-                <Upload /> Video seç
+                <Upload /> {L("Video seç", "Choose video")}
               </Button>
               {s.mode === "file" && (
-                <Button onClick={reset} size="lg" variant="outline" aria-label="Canlı görünüme dön">
+                <Button onClick={reset} size="lg" variant="outline" aria-label={L("Canlı görünüme dön", "Back to live view")}>
                   <RotateCcw />
                 </Button>
               )}
@@ -170,7 +174,10 @@ function Verify() {
                   />
                 </div>
                 <p className="mt-2 font-mono text-xs opacity-70">
-                  video taranıyor · {s.scan.second + 1}. saniye · {s.scan.found} karede kod ekranı okundu
+                  {L(
+                    `video taranıyor · ${s.scan.second + 1}. saniye · ${s.scan.found} karede kod ekranı okundu`,
+                    `scanning video · second ${s.scan.second + 1} · code screen read in ${s.scan.found} frames`,
+                  )}
                 </p>
               </motion.div>
             )}
@@ -187,7 +194,7 @@ function Verify() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             whileHover={{ scale: 1.005 }}
-            className="dot-grid group flex min-h-[340px] cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed bg-card px-6 text-center outline-none transition-colors hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+            className="dot-grid group flex min-h-[340px] cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-foreground/50 bg-card px-6 text-center outline-none transition-colors hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <motion.span
               animate={{ y: [0, -6, 0] }}
@@ -196,35 +203,37 @@ function Verify() {
             >
               <Upload className="size-6" />
             </motion.span>
-            <p className="text-xl font-semibold tracking-tight">Videoyu buraya bırakın</p>
+            <p className="font-display text-2xl font-bold">{L("Videoyu buraya bırakın", "Drop the video here")}</p>
             <p className="max-w-md text-sm text-muted-foreground">
-              Dosya adı önemli değil: oturum, dosyanın içeriğinden bulunur. Dosya yokken bu ekran canlı görünümdür; kamera
-              kayda başlayınca mühürler zincire düştükçe burada belirir.
+              {L(
+                "Dosya adı önemli değil: oturum, dosyanın içeriğinden bulunur. Dosya yokken bu ekran canlı görünümdür; kamera kayda başlayınca mühürler zincire düştükçe burada belirir.",
+                "The file name does not matter: the session is found from the file's content. With no file this screen is the live view; when the camera starts recording, seals appear here as they land on chain.",
+              )}
             </p>
             <form
               className="mt-2 flex w-full max-w-md gap-2"
               onClick={(e) => e.stopPropagation()}
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!follow(sessionText, true)) toast.error("Geçerli bir oturum numarası değil", { description: "0x ile başlayan 64 haneli numara bekleniyor." });
+                if (!follow(sessionText, true)) toast.error(L("Geçerli bir oturum numarası değil", "Not a valid session number"), { description: L("0x ile başlayan 64 haneli numara bekleniyor.", "Expected a 64-digit number starting with 0x.") });
               }}
             >
               <input
                 value={sessionText}
                 onChange={(e) => setSessionText(e.target.value)}
-                placeholder="ya da oturum numarası: 0x…"
+                placeholder={L("ya da oturum numarası: 0x…", "or session number: 0x…")}
                 spellCheck={false}
                 className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <Button type="submit" variant="outline" size="sm" className="h-9">
-                İzle
+                {L("İzle", "Follow")}
               </Button>
             </form>
           </motion.div>
         )}
 
         {busy && (
-          <div className="grid gap-1.5 rounded-2xl border bg-card p-6 [grid-template-columns:repeat(auto-fill,minmax(76px,1fr))]">
+          <div className="panel grid gap-1.5 p-6 [grid-template-columns:repeat(auto-fill,minmax(76px,1fr))]">
             {Array.from({ length: 16 }, (_, i) => (
               <Skeleton key={i} className="h-14 rounded-lg" />
             ))}
@@ -242,16 +251,20 @@ function Verify() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="dot-grid flex cursor-pointer flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed bg-card p-5 outline-none transition-colors hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+              className="dot-grid flex cursor-pointer flex-wrap items-center gap-4 rounded-xl border-2 border-dashed border-foreground/50 bg-card p-5 outline-none transition-colors hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border bg-background">
                 <Upload className="size-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-lg font-semibold tracking-tight">Şimdi size gönderilen videoyu buraya bırakın</p>
+                <p className="text-lg font-semibold tracking-tight">
+                  {L("Şimdi size gönderilen videoyu buraya bırakın", "Now drop the video that was sent to you here")}
+                </p>
                 <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">
-                  Bu sayfa yalnızca böyle bir çekimin zincirde mühürlü olduğunu gösterir. Elinizdeki videonun bu çekime ait
-                  olduğunu ve kesilmediğini görmek için dosyayı bırakın; karşılaştırma sizin tarayıcınızda yapılır.
+                  {L(
+                    "Bu sayfa yalnızca böyle bir çekimin zincirde mühürlü olduğunu gösterir. Elinizdeki videonun bu çekime ait olduğunu ve kesilmediğini görmek için dosyayı bırakın; karşılaştırma sizin tarayıcınızda yapılır.",
+                    "This page only shows that such a recording is sealed on chain. Drop the file to see that your video belongs to this recording and was not cut; the comparison runs in your browser.",
+                  )}
                 </p>
               </div>
             </motion.div>
@@ -261,11 +274,13 @@ function Verify() {
         {/* ---- sonuç ---- */}
         {!empty && (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+            <section className="panel p-5 sm:p-6">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-semibold tracking-tight">Saniye saniye</h2>
+                <h2 className="font-display text-xl font-bold">{L("Saniye saniye", "Second by second")}</h2>
                 <p className="text-xs text-muted-foreground">
-                  {s.videoUrl ? "Bir kareye tıklayın: video o saniyeye gider" : "Her kare, zincire düşen bir mühür"}
+                  {s.videoUrl
+                    ? L("Bir kareye tıklayın: video o saniyeye gider", "Click a square: the video jumps to that second")
+                    : L("Her kare, zincire düşen bir mühür", "Each square is a seal that landed on chain")}
                 </p>
               </div>
               <Timeline cells={s.squares} active={active} onSelect={s.videoUrl ? seek : undefined} stagger={s.mode === "file" ? Math.min(0.09, 2.6 / Math.max(1, s.squares.length)) : 0} />
@@ -282,29 +297,36 @@ function Verify() {
                   controls
                   playsInline
                   onTimeUpdate={(e) => setSecond(Math.floor(e.currentTarget.currentTime))}
-                  className="aspect-video w-full rounded-2xl border bg-black object-contain"
+                  className="hard aspect-video w-full rounded-xl border-2 border-foreground bg-black object-contain"
                 />
               )}
               <div className="grid grid-cols-2 gap-3">
-                <Stat label="Tutan parça" value={`${s.stats.matched}/${s.stats.total}`} hint="baytlar mühürle aynı" />
+                <Stat label={L("Tutan parça", "Matching chunks")} value={`${s.stats.matched}/${s.stats.total}`} hint={L("baytlar mühürle aynı", "bytes equal the seal")} />
                 <Stat
-                  label="Kod ekranı"
+                  label={L("Kod ekranı", "Code screen")}
                   value={s.stats.proven === null ? "–" : `${s.stats.proven}/${s.stats.matched}`}
-                  hint="o anda çekildiği kanıtlı"
+                  hint={L("o anda çekildiği kanıtlı", "proven recorded live")}
                 />
                 <Stat
-                  label="Çekim → mühür"
-                  value={s.stats.medianGap === null ? "–" : `${s.stats.medianGap} blok`}
-                  hint={s.stats.medianGap === null ? "kod ekranı gerekli" : `≈ ${(s.stats.medianGap * SECONDS_PER_BLOCK).toFixed(1).replace(".", ",")} saniye`}
+                  label={L("Çekim → mühür", "Capture → seal")}
+                  value={s.stats.medianGap === null ? "–" : L(`${s.stats.medianGap} blok`, `${s.stats.medianGap} blocks`)}
+                  hint={
+                    s.stats.medianGap === null
+                      ? L("kod ekranı gerekli", "needs the code screen")
+                      : L(
+                          `≈ ${dec((s.stats.medianGap * SECONDS_PER_BLOCK).toFixed(1))} saniye`,
+                          `≈ ${dec((s.stats.medianGap * SECONDS_PER_BLOCK).toFixed(1))} seconds`,
+                        )
+                  }
                 />
-                <Stat label="Oturum" value={<span className="font-mono text-base">{s.sessionId ? `${s.sessionId.slice(0, 6)}…${s.sessionId.slice(-4)}` : "–"}</span>} />
+                <Stat label={L("Oturum", "Session")} value={<span className="font-mono text-base">{s.sessionId ? `${s.sessionId.slice(0, 6)}…${s.sessionId.slice(-4)}` : "–"}</span>} />
               </div>
               <AnimatePresence>
                 {s.qr && (
                   <motion.p
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className={cn("rounded-xl border p-4 text-sm leading-relaxed", tones[s.qr.tone].box)}
+                    className={cn("rounded-xl border-2 !border-foreground p-4 text-sm leading-relaxed", tones[s.qr.tone].box)}
                   >
                     {s.qr.text}
                   </motion.p>
@@ -316,7 +338,7 @@ function Verify() {
                 rel="noopener"
                 className="inline-flex items-center gap-1.5 self-start text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
-                Mühürleri explorer'da gör <ExternalLink className="size-3" />
+                {L("Mühürleri explorer'da gör", "View the seals in the explorer")} <ExternalLink className="size-3" />
               </a>
             </aside>
           </div>
@@ -338,7 +360,7 @@ function Verify() {
               className="flex size-full max-h-[560px] max-w-3xl flex-col items-center justify-center gap-3 rounded-3xl border-4 border-dashed border-foreground"
             >
               <Upload className="size-10" />
-              <p className="text-3xl font-semibold tracking-tight">Bırakın, doğrulayalım</p>
+              <p className="text-3xl font-semibold tracking-tight">{L("Bırakın, doğrulayalım", "Drop it, we'll verify")}</p>
             </motion.div>
           </motion.div>
         )}

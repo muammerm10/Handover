@@ -1,6 +1,7 @@
 // Kamera denetleyicisi: kayıt, mühürleme ve zincir takibi. DOM'a dokunmaz; durum yayınlar.
 import { encodeFunctionData, formatEther, toHex, type Hex } from "viem";
 import { chain, httpClient, publicClient, sealRegistryAbi, sealRegistryAddress } from "./chain";
+import { L, lang } from "./lib/i18n";
 import { createStore } from "./lib/store";
 import { collectHead, fingerprint, hash20 } from "./match";
 import { sealAccount } from "./wallet";
@@ -39,7 +40,7 @@ const account = sealAccount();
 
 export const camera = createStore<CameraState>({
   phase: "idle",
-  error: sealRegistryAddress ? null : "Kontrat adresi ayarlanmamış.",
+  error: sealRegistryAddress ? null : L("Kontrat adresi ayarlanmamış.", "Contract address is not set."),
   address: account.address,
   balance: null,
   spent: 0n,
@@ -55,7 +56,10 @@ export const camera = createStore<CameraState>({
   cutVideo: null,
 });
 
-export const mon = (wei: bigint, digits = 3) => Number(formatEther(wei)).toFixed(digits).replace(".", ",");
+/** Ondalık ayırıcı: Türkçede virgül. */
+export const dec = (s: string) => (lang === "en" ? s : s.replace(".", ","));
+
+export const mon = (wei: bigint, digits = 3) => dec(Number(formatEther(wei)).toFixed(digits));
 
 // ---------- React durumunun dışında tutulanlar ----------
 let recorder: MediaRecorder | null = null;
@@ -93,7 +97,7 @@ export async function refreshBalance() {
     const s = camera.get();
     let warning = s.warning;
     if (s.phase === "recording" && capacity !== null && capacity < LOW_SEALS && !s.failed) {
-      warning = `Bakiye bitiyor: yaklaşık ${capacity} mühür kaldı. Kaydı bitirin.`;
+      warning = L(`Bakiye bitiyor: yaklaşık ${capacity} mühür kaldı. Kaydı bitirin.`, `Balance is running out: about ${capacity} seals left. Stop the recording.`);
     }
     camera.set({ balance, capacity, warning, spent: startBalance > balance ? startBalance - balance : 0n });
   } catch {
@@ -147,7 +151,13 @@ async function send(raw: Hex, attempt = 0): Promise<void> {
     if (msg.includes("already known") || msg.includes("nonce too low") || msg.includes("already exists")) return;
     if (attempt >= MAX_RETRIES) {
       const failed = camera.get().failed + 1;
-      camera.set({ failed, warning: `${failed} mühür zincire gönderilemedi (ağ ya da bakiye). Bu saniyeler doğrulamada gri görünür.` });
+      camera.set({
+        failed,
+        warning: L(
+          `${failed} mühür zincire gönderilemedi (ağ ya da bakiye). Bu saniyeler doğrulamada gri görünür.`,
+          `${failed} seals could not be sent to the chain (network or balance). These seconds will show grey in verification.`,
+        ),
+      });
       return;
     }
     await new Promise((r) => setTimeout(r, 400 + attempt * 300));
@@ -202,7 +212,12 @@ export async function openCamera(): Promise<MediaStream | null> {
     camera.set({ stream, error: null });
     return stream;
   } catch (e) {
-    camera.set({ error: `Kamera açılamadı: ${(e as Error).message}. Sayfa HTTPS üzerinden açılmalı ve kamera izni verilmeli.` });
+    camera.set({
+      error: L(
+        `Kamera açılamadı: ${(e as Error).message}. Sayfa HTTPS üzerinden açılmalı ve kamera izni verilmeli.`,
+        `Could not open the camera: ${(e as Error).message}. The page must be opened over HTTPS and camera permission must be granted.`,
+      ),
+    });
     return null;
   }
 }
@@ -249,10 +264,15 @@ export async function startRecording() {
     if (seenBlock === 0n) seenBlock = await httpClient.getBlockNumber();
     const needed = sealCost() * BigInt(MIN_SEALS);
     if (bal < needed) {
-      return fail(`Mühür cüzdanında yeterli MON yok: ${mon(bal)} MON var, en az ${mon(needed)} MON (${MIN_SEALS} saniyelik çekim) gerekli. Cüzdan adresine MON gönderin.`);
+      return fail(
+        L(
+          `Mühür cüzdanında yeterli MON yok: ${mon(bal)} MON var, en az ${mon(needed)} MON (${MIN_SEALS} saniyelik çekim) gerekli. Cüzdan adresine MON gönderin.`,
+          `Not enough MON in the seal wallet: it has ${mon(bal)} MON, at least ${mon(needed)} MON (a ${MIN_SEALS}-second recording) is needed. Send MON to the wallet address.`,
+        ),
+      );
     }
   } catch (e) {
-    return fail(`Zincire bağlanılamadı: ${(e as Error).message.split("\n")[0]}`);
+    return fail(L(`Zincire bağlanılamadı: ${(e as Error).message.split("\n")[0]}`, `Could not connect to the chain: ${(e as Error).message.split("\n")[0]}`));
   }
 
   for (const v of [camera.get().video, camera.get().cutVideo]) if (v) URL.revokeObjectURL(v.url);
@@ -299,7 +319,10 @@ export function verifyLink(): string {
 export async function shareRecording(): Promise<"shared" | "copied" | "cancelled"> {
   const { video } = camera.get();
   const link = verifyLink();
-  const text = `Teslim videosu. Doğrulamak için bağlantıyı açıp bu video dosyasını bırakın: ${link}`;
+  const text = L(
+    `Teslim videosu. Doğrulamak için bağlantıyı açıp bu video dosyasını bırakın: ${link}`,
+    `Handover video. To verify it, open the link and drop this video file: ${link}`,
+  );
   try {
     if (video && chunks.length) {
       const type = recorder?.mimeType || "video/webm";

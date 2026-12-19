@@ -8,6 +8,7 @@ import { Wordmark } from "@/components/shell";
 import { ConnectButton } from "@/components/connect-button";
 import { Button } from "@/components/ui/button";
 import { connectAndFund, funding } from "@/funding";
+import { L } from "@/lib/i18n";
 import { mount } from "@/lib/mount";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -54,8 +55,19 @@ function Camera() {
   const f = useStore(funding);
   const share = async () => {
     const result = await shareRecording();
-    if (result === "copied") toast.success("Doğrulama bağlantısı kopyalandı", { description: "Videoyu dosya olarak, bağlantıyla birlikte gönderin." });
-    if (result === "shared") toast.message("Video dosya olarak gitmeli", { description: "WhatsApp'ta 'belge' olarak gönderin; normal video gönderimi yeniden kodlar." });
+    if (result === "copied") {
+      toast.success(L("Doğrulama bağlantısı kopyalandı", "Verification link copied"), {
+        description: L("Videoyu dosya olarak, bağlantıyla birlikte gönderin.", "Send the video as a file, together with the link."),
+      });
+    }
+    if (result === "shared") {
+      toast.message(L("Video dosya olarak gitmeli", "The video must be sent as a file"), {
+        description: L(
+          "WhatsApp'ta 'belge' olarak gönderin; normal video gönderimi yeniden kodlar.",
+          "In WhatsApp send it as a 'document'; sending it as a normal video re-encodes it.",
+        ),
+      });
+    }
   };
   // Ücret ölçülmeden önce kaba eşik: 0,3 MON yaklaşık 20 saniyelik çekim.
   const needsFunds = !recording && !working && s.balance !== null && (s.capacity !== null ? s.capacity < 20 : s.balance < 300000000000000000n);
@@ -66,9 +78,9 @@ function Camera() {
       <video ref={preview} playsInline muted autoPlay className="absolute inset-0 size-full object-cover" />
       {!s.stream && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center">
-          <p className="text-sm text-muted-foreground">Kamera izni bekleniyor…</p>
+          <p className="text-sm text-muted-foreground">{L("Kamera izni bekleniyor…", "Waiting for camera permission…")}</p>
           <Button variant="secondary" onClick={() => void openCamera()}>
-            Kamerayı aç
+            {L("Kamerayı aç", "Open camera")}
           </Button>
         </div>
       )}
@@ -86,7 +98,7 @@ function Camera() {
               <span className="tnum font-mono text-sm font-medium">REC {clock(s.seconds)}</span>
             </>
           ) : (
-            <a href="./index.html" aria-label="Ana sayfaya dön" className="-my-1.5 -ml-3 flex items-center gap-2 rounded-full py-1.5 pl-3 pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <a href="./index.html" aria-label={L("Ana sayfaya dön", "Back to home")} className="-my-1.5 -ml-3 flex items-center gap-2 rounded-full py-1.5 pl-3 pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ArrowLeft className="size-4" />
               <Wordmark asText className="text-sm" />
             </a>
@@ -108,26 +120,28 @@ function Camera() {
             className="relative z-10 mx-4 mb-3 flex items-center gap-3 rounded-2xl bg-white p-3 pl-4 text-black"
           >
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">Çekim için MON gerekli</p>
+              <p className="text-sm font-semibold">{L("Çekim için MON gerekli", "Recording needs MON")}</p>
               <p className="text-xs text-neutral-600">
-                {f.available ? "Cüzdanınız bir kez onaylar; mühürler onaysız atılır." : "Mühür adresine testnet MON gönderin."}
+                {f.available
+                  ? L("Cüzdanınız bir kez onaylar; mühürler onaysız atılır.", "Your wallet approves once; seals are sent without prompts.")
+                  : L("Mühür adresine testnet MON gönderin.", "Send testnet MON to the seal address.")}
               </p>
             </div>
             {f.available ? (
               <Button
                 className="shrink-0 bg-black text-white hover:bg-black/85"
                 disabled={f.busy !== null}
-                onClick={() => void connectAndFund("1", () => (void refreshBalance(), toast.success("1 MON yüklendi, çekime hazır")))}
+                onClick={() => void connectAndFund("1", () => (void refreshBalance(), toast.success(L("1 MON yüklendi, çekime hazır", "1 MON loaded, ready to record"))))}
               >
                 {f.busy ? <Loader2 className="animate-spin" /> : <Wallet />}
-                {f.connected ? "1 MON yükle" : "Bağla ve 1 MON yükle"}
+                {f.connected ? L("1 MON yükle", "Load 1 MON") : L("Bağla ve 1 MON yükle", "Connect and load 1 MON")}
               </Button>
             ) : (
               <Button
                 className="shrink-0 bg-black text-white hover:bg-black/85"
-                onClick={() => (void navigator.clipboard?.writeText(s.address), toast.success("Mühür adresi kopyalandı"))}
+                onClick={() => (void navigator.clipboard?.writeText(s.address), toast.success(L("Mühür adresi kopyalandı", "Seal address copied")))}
               >
-                <Copy /> Adresi kopyala
+                <Copy /> {L("Adresi kopyala", "Copy address")}
               </Button>
             )}
           </motion.div>
@@ -155,12 +169,17 @@ function Camera() {
           <div>
             <p className="flex items-baseline gap-2 text-5xl font-semibold tracking-tight">
               <Counter value={s.dots.length} />
-              <span className="text-lg font-normal text-muted-foreground">mühür</span>
+              <span className="text-lg font-normal text-muted-foreground">{L("mühür", s.dots.length === 1 ? "seal" : "seals")}</span>
             </p>
             <p className="tnum mt-1.5 font-mono text-xs text-muted-foreground">
               {s.dots.length === 0
-                ? s.capacity !== null ? `bakiye ≈ ${s.capacity} saniyelik çekime yeter` : "her saniye zincire mühürlenir"
-                : `zincirde ${onChain}/${s.dots.length} · ${mon(s.spent)} MON${s.failed ? ` · ${s.failed} gönderilemedi` : ""}`}
+                ? s.capacity !== null
+                  ? L(`bakiye ≈ ${s.capacity} saniyelik çekime yeter`, `balance covers ≈ ${s.capacity} seconds of recording`)
+                  : L("her saniye zincire mühürlenir", "every second is sealed on chain")
+                : L(
+                    `zincirde ${onChain}/${s.dots.length} · ${mon(s.spent)} MON${s.failed ? ` · ${s.failed} gönderilemedi` : ""}`,
+                    `on chain ${onChain}/${s.dots.length} · ${mon(s.spent)} MON${s.failed ? ` · ${s.failed} not sent` : ""}`,
+                  )}
             </p>
           </div>
           {s.lastTx && (
@@ -195,7 +214,7 @@ function Camera() {
           <button
             onClick={() => (recording ? stopRecording() : void startRecording())}
             disabled={working || !sealRegistryAddress}
-            aria-label={recording ? "Kaydı bitir" : "Çekimi başlat"}
+            aria-label={recording ? L("Kaydı bitir", "Stop recording") : L("Çekimi başlat", "Start recording")}
             className="group relative flex size-[72px] shrink-0 items-center justify-center rounded-full border-4 border-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-40"
           >
             <motion.span
@@ -217,32 +236,32 @@ function Camera() {
                   className="flex flex-wrap justify-end gap-2"
                 >
                   <Button size="lg" onClick={share}>
-                    <Share2 /> Paylaş
+                    <Share2 /> {L("Paylaş", "Share")}
                   </Button>
                   <Button asChild size="lg" variant="outline">
                     <a href={s.video.url} download={s.video.name}>
-                      <Download /> İndir
+                      <Download /> {L("İndir", "Download")}
                     </a>
                   </Button>
                   {s.cutVideo && (
                     <Button asChild size="lg" variant="outline">
                       <a href={s.cutVideo.url} download={s.cutVideo.name}>
-                        <Scissors /> Kesik hali
+                        <Scissors /> {L("Kesik hali", "Cut copy")}
                       </a>
                     </Button>
                   )}
                   <Button asChild size="lg" variant="outline">
                     <a href={`./verify.html?oturum=${s.sessionId}`}>
-                      <ShieldCheck /> Zincirde gör
+                      <ShieldCheck /> {L("Zincirde gör", "View on chain")}
                     </a>
                   </Button>
                 </motion.div>
               ) : (
                 <motion.p key={s.phase} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-right text-sm text-muted-foreground">
-                  {s.phase === "starting" && "Zincire bağlanıyor…"}
-                  {s.phase === "finishing" && "Son parçalar mühürleniyor…"}
-                  {s.phase === "recording" && "Kod ekranı kadrajda kalsın"}
-                  {s.phase === "idle" && "Kod ekranını kadraja alın ve kayda başlayın"}
+                  {s.phase === "starting" && L("Zincire bağlanıyor…", "Connecting to the chain…")}
+                  {s.phase === "finishing" && L("Son parçalar mühürleniyor…", "Sealing the last chunks…")}
+                  {s.phase === "recording" && L("Kod ekranı kadrajda kalsın", "Keep the code screen in frame")}
+                  {s.phase === "idle" && L("Kod ekranını kadraja alın ve kayda başlayın", "Frame the code screen and start recording")}
                 </motion.p>
               )}
             </AnimatePresence>

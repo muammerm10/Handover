@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { publicClient } from "@/chain";
+import { locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Zincirin son blok numarasını canlı gösterir. Bağlantı yoksa sessizce "–" kalır. */
@@ -20,7 +21,7 @@ export function BlockTicker({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 font-mono text-xs text-muted-foreground",
+        "hard-sm inline-flex items-center gap-2 rounded-md border-2 border-foreground bg-card px-3 py-1 font-mono text-xs text-muted-foreground",
         className,
       )}
     >
@@ -29,7 +30,7 @@ export function BlockTicker({ className }: { className?: string }) {
         <span className="relative inline-flex size-2 rounded-full bg-brand" />
       </span>
       Monad testnet
-      <span className="tnum text-foreground">{block ? `#${block.toLocaleString("tr-TR")}` : "–"}</span>
+      <span className="tnum text-foreground">{block ? `#${block.toLocaleString(locale)}` : "–"}</span>
     </span>
   );
 }

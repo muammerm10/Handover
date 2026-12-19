@@ -5,6 +5,7 @@ import { camera, mon, refreshBalance } from "@/camera-controller";
 import { WalletPanel } from "@/components/wallet-panel";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { connectWallet, funding } from "@/funding";
+import { L } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +44,7 @@ export function ConnectButton({ onDark, className }: { onDark?: boolean; classNa
           <span className="size-2 rounded-full bg-emerald-500" />
           <span className="font-mono text-xs">{short(f.connected)}</span>
           <span className="tnum border-l pl-2 font-mono text-xs opacity-80">
-            mühür {s.balance === null ? "…" : mon(s.balance, 2)} MON
+            {L("mühür", "seal")} {s.balance === null ? "…" : mon(s.balance, 2)} MON
           </span>
         </button>
       ) : f.available ? (
@@ -53,12 +54,12 @@ export function ConnectButton({ onDark, className }: { onDark?: boolean; classNa
           className={cn(base, onDark ? "bg-white text-black hover:bg-white/90" : "bg-primary text-primary-foreground hover:bg-primary/90", className)}
         >
           {connecting ? <Loader2 className="size-4 animate-spin" /> : <Wallet className="size-4" />}
-          Cüzdan bağla
+          {L("Cüzdan bağla", "Connect wallet")}
         </button>
       ) : (
         <button onClick={click} className={cn(base, onDark ? "bg-black/70 text-white" : "border bg-card hover:bg-accent", className)}>
           <Wallet className="size-4" />
-          <span className="tnum font-mono text-xs">{s.balance === null ? "Cüzdan" : `${mon(s.balance, 2)} MON`}</span>
+          <span className="tnum font-mono text-xs">{s.balance === null ? L("Cüzdan", "Wallet") : `${mon(s.balance, 2)} MON`}</span>
         </button>
       )}
 
@@ -66,10 +67,12 @@ export function ConnectButton({ onDark, className }: { onDark?: boolean; classNa
         <DrawerContent className={cn("text-foreground", onDark && "dark")}>
           <div className="mx-auto w-full max-w-md px-4 pb-8">
             <DrawerHeader className="px-0 text-left">
-              <DrawerTitle>Cüzdan</DrawerTitle>
+              <DrawerTitle>{L("Cüzdan", "Wallet")}</DrawerTitle>
               <DrawerDescription>
-                Mühürleri bu tarayıcıdaki geçici bir anahtar imzalar; böylece her saniye onay penceresi açılmaz. Kendi
-                cüzdanınız yalnızca bu anahtara MON yüklemek için kullanılır.
+                {L(
+                  "Mühürleri bu tarayıcıdaki geçici bir anahtar imzalar; böylece her saniye onay penceresi açılmaz. Kendi cüzdanınız yalnızca bu anahtara MON yüklemek için kullanılır.",
+                  "Seals are signed by a temporary key in this browser, so no prompt opens every second. Your own wallet is only used to load MON into this key.",
+                )}
               </DrawerDescription>
             </DrawerHeader>
             <div className="max-h-[62dvh] overflow-y-auto pb-1">

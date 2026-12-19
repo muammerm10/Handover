@@ -3,6 +3,7 @@
 // saniye bir onay penceresi açılırdı.
 import { createWalletClient, custom, parseEther, type Address, type Hex } from "viem";
 import { chain, httpClient } from "./chain";
+import { L } from "./lib/i18n";
 import { createStore } from "./lib/store";
 import { sealAccount } from "./wallet";
 
@@ -29,7 +30,7 @@ const client = () => createWalletClient({ chain, transport: custom(provider()!) 
 
 const short = (e: unknown) => {
   const m = String((e as any)?.shortMessage ?? (e as Error)?.message ?? e).split("\n")[0];
-  return /rejected|denied/i.test(m) ? "İşlem cüzdanda reddedildi." : m;
+  return /rejected|denied/i.test(m) ? L("İşlem cüzdanda reddedildi.", "The request was rejected in the wallet.") : m;
 };
 
 async function refreshConnected() {
@@ -99,7 +100,7 @@ export async function refundToWallet(onDone?: () => void) {
     const gas = 21000n;
     const maxFeePerGas = fees.maxFeePerGas ?? 0n;
     const value = balance - gas * maxFeePerGas;
-    if (value <= 0n) throw new Error("Geri gönderilecek bakiye yok.");
+    if (value <= 0n) throw new Error(L("Geri gönderilecek bakiye yok.", "No balance to send back."));
     const raw: Hex = await account.signTransaction({
       chainId: chain.id,
       type: "eip1559",
