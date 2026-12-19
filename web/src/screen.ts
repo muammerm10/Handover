@@ -1,9 +1,11 @@
 import QRCode from "qrcode";
 import { httpClient, publicClient } from "./chain";
+import { formatPayload } from "./qrscan";
 
 const canvas = document.getElementById("qr") as HTMLCanvasElement;
 const blockEl = document.getElementById("block")!;
-const statusEl = document.getElementById("status")!;
+const hashEl = document.getElementById("hash")!;
+const statusEl =document.getElementById("status")!;
 
 let lastShown = 0n;
 let shownCount = 0;
@@ -11,10 +13,6 @@ let firstShownAt = 0;
 let lastBlockAt = 0;
 let source = "";
 
-/** QR içeriği: "<blok numarası>:<blok hash'inin ilk 8 baytı>". Kısa, videodan okunabilsin. */
-export function qrPayload(number: bigint, hash: string): string {
-  return `${number}:${hash.slice(2, 18)}`;
-}
 
 function show(number: bigint | null, hash: string | null, from: string) {
   if (number === null || hash === null || number <= lastShown) return;
@@ -24,12 +22,14 @@ function show(number: bigint | null, hash: string | null, from: string) {
   if (shownCount === 0) firstShownAt = lastBlockAt;
   shownCount++;
 
-  void QRCode.toCanvas(canvas, qrPayload(number, hash), {
+  void QRCode.toCanvas(canvas, formatPayload(number, hash), {
     errorCorrectionLevel: "M",
     margin: 2,
     width: 640,
+    color: { dark: "#1c1b18", light: "#ffffff" },
   });
   blockEl.textContent = number.toLocaleString("tr-TR");
+  hashEl.textContent = hash.slice(0, 18);
 }
 
 // 1) WebSocket aboneliği: her yeni blokta sunucu haber verir.
