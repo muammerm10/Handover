@@ -1,0 +1,111 @@
+import { motion } from "motion/react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+
+export type CellColor = "ok" | "late" | "bad" | "none" | "pending";
+
+export interface Cell {
+  index: number;
+  color: CellColor;
+  word: string;
+  detail?: string;
+}
+
+const colors: Record<CellColor, string> = {
+  ok: "bg-emerald-600 text-white",
+  late: "bg-amber-400 text-amber-950",
+  bad: "bg-red-600 text-white",
+  none: "bg-zinc-300 text-zinc-700",
+  pending: "bg-emerald-600/30 text-emerald-950",
+};
+
+/**
+ * Zaman çizgisi: her saniye bir kare. Kare, mührü zincire düşünce belirir; kod ekranı
+ * denetimi bitince son rengine döner. Kesilen kare kısa bir sarsıntıyla kendini gösterir.
+ */
+export function Timeline({
+  cells,
+  active,
+  onSelect,
+  size = "md",
+}: {
+  cells: Cell[];
+  active?: number | null;
+  onSelect?: (index: number) => void;
+  size?: "sm" | "md";
+}) {
+  return (
+    <div
+      className={cn(
+        "grid gap-1.5",
+        size === "md" ? "grid-cols-[repeat(auto-fill,minmax(76px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(54px,1fr))]",
+      )}
+    >
+      {cells.map((cell) => {
+        const body = (
+          <motion.button
+            type="button"
+            // Renk değişince kare yeniden doğar: "denetleniyor" → son renk geçişi görünür olur.
+            key={`${cell.index}-${cell.color}`}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={
+              cell.color === "bad"
+                ? { opacity: 1, scale: 1, x: [0, -5, 5, -3, 3, 0] }
+                : { opacity: 1, scale: 1 }
+            }
+            transition={{
+              type: "spring",
+              stiffness: 420,
+              damping: 26,
+              delay: Math.min(cell.index * 0.018, 0.6),
+              x: { duration: 0.45, delay: Math.min(cell.index * 0.018, 0.6) + 0.15 },
+            }}
+            whileHover={onSelect ? { y: -2 } : undefined}
+            onClick={() => onSelect?.(cell.index)}
+            className={cn(
+              "flex flex-col items-center justify-center rounded-lg outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              size === "md" ? "h-14" : "h-10",
+              colors[cell.color],
+              cell.color === "pending" && "animate-pulse",
+              active === cell.index && "ring-2 ring-foreground ring-offset-2 ring-offset-card",
+              onSelect ? "cursor-pointer" : "cursor-default",
+            )}
+          >
+            <span className={cn("font-semibold leading-none", size === "md" ? "text-sm" : "text-xs")}>
+              {cell.index + 1}
+              <span className="font-normal opacity-80">. sn</span>
+            </span>
+            {size === "md" && <span className="mt-1 font-mono text-[10px] leading-none opacity-90">{cell.word}</span>}
+          </motion.button>
+        );
+        if (!cell.detail) return body;
+        return (
+          <Tooltip key={`${cell.index}-${cell.color}`}>
+            <TooltipTrigger asChild>{body}</TooltipTrigger>
+            <TooltipContent className="max-w-xs text-pretty">{cell.detail}</TooltipContent>
+          </Tooltip>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Legend() {
+  const items: [CellColor, string, string][] = [
+    ["ok", "Yeşil", "tutuyor ve kod ekranı görünüyor: o anda çekildi"],
+    ["late", "Sarı", "tutuyor ama o saniye kanıtsız"],
+    ["bad", "Kırmızı", "kesilmiş, değiştirilmiş ya da sahte kod"],
+    ["none", "Gri", "mühür eksik"],
+  ];
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
+      {items.map(([color, name, text]) => (
+        <li key={color} className="flex items-center gap-1.5">
+          <span className={cn("size-2.5 rounded-[3px]", colors[color].split(" ")[0])} />
+          <span className="font-medium text-foreground">{name}</span>
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+}

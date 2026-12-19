@@ -3,40 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Teslim anı kanıtı: videonun kesilmediğini ve o anda çekildiğini Monad üzerinde kanıtlar." />
+    <meta name="theme-color" content="#fbfaf8" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191820'/%3E%3Crect x='6' y='11' width='9' height='9' rx='2' fill='%23fff'/%3E%3Crect x='18' y='12' width='7' height='7' rx='1.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
     <title>Handover · Doğrula</title>
-    <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <main class="verify">
-      <header>
-        <h1><a href="./index.html">Handover</a></h1>
-        <div class="inputs">
-          <input id="sessionInput" type="text" placeholder="oturum numarası (0x…)" spellcheck="false" />
-          <label class="btn primary">
-            Video seç
-            <input id="file" type="file" accept="video/*,.webm,.mp4" hidden />
-          </label>
-        </div>
-      </header>
-
-      <section class="frame">
-        <p id="bar" class="bar mono">verify · canlı görünüm</p>
-        <div id="panel" class="panel">
-          <p id="pill" class="pill">Çekim bekleniyor</p>
-          <p id="title" class="title">Video dosyasını buraya bırakın</p>
-          <p id="sub" class="sub">Dosya adındaki oturum numarası okunur. Dosya yoksa mühürler zincire düştükçe burada belirir.</p>
-          <div id="grid" class="grid"></div>
-          <p id="qrline" class="qrline" hidden></p>
-          <video id="player" class="player" controls playsinline hidden></video>
-          <div class="legend">
-            <p><b class="ok">■ Yeşil</b> tutuyor ve kod ekranı görünüyor: o anda çekildi</p>
-            <p><b class="late">■ Sarı</b> tutuyor ama o saniye kanıtsız (kod ekranı yok, kod eski ya da geç mühür)</p>
-            <p><b class="bad">■ Kırmızı</b> kesilmiş, değiştirilmiş ya da sahte kod</p>
-            <p><b class="none">■ Gri</b> mühür eksik</p>
-          </div>
-        </div>
-      </section>
-    </main>
-    <script type="module" src="./src/verify.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="./src/pages/verify.tsx"></script>
   </body>
 </html>

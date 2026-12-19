@@ -1,4 +1,6 @@
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import basicSsl from "@vitejs/plugin-basic-ssl";
 import { resolve } from "node:path";
 
@@ -8,7 +10,8 @@ const __dirname = import.meta.dirname;
 // basicSsl yalnızca yerel geliştirmede: telefonda kamera HTTPS olmadan açılmaz.
 export default defineConfig(({ command }) => ({
   base: "./",
-  plugins: command === "serve" ? [basicSsl()] : [],
+  plugins: [react(), tailwindcss(), ...(command === "serve" ? [basicSsl()] : [])],
+  resolve: { alias: { "@": resolve(__dirname, "src") } },
   server: { host: true },
   build: {
     target: "es2022",

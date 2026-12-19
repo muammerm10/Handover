@@ -3,19 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Handover</title>
-    <link rel="stylesheet" href="./src/style.css" />
+    <meta name="description" content="Teslim anı kanıtı: videonun kesilmediğini ve o anda çekildiğini Monad üzerinde kanıtlar." />
+    <meta name="theme-color" content="#fbfaf8" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191820'/%3E%3Crect x='6' y='11' width='9' height='9' rx='2' fill='%23fff'/%3E%3Crect x='18' y='12' width='7' height='7' rx='1.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+    <title>Handover · Teslim anı kanıtı</title>
   </head>
   <body>
-    <main class="home">
-      <h1>Handover</h1>
-      <p class="lead">Teslim anı kanıtı. Videonun kesilmediğini ve o anda çekildiğini Monad üzerinde kanıtlar.</p>
-      <nav>
-        <a href="./screen.html"><strong>1 · Kod ekranı</strong><span>Sahnede duran telefon. Her blokta yeni bir QR gösterir.</span></a>
-        <a href="./camera.html"><strong>2 · Kamera</strong><span>Çeker ve her saniyeyi zincire mühürler.</span></a>
-        <a href="./verify.html"><strong>3 · Doğrula</strong><span>Videoyu mühürlerle karşılaştırır, kesilen yeri gösterir.</span></a>
-      </nav>
-      <footer>Monad testnet · sunucu yok, üç sayfa doğrudan zincirle konuşur.</footer>
-    </main>
+    <div id="root"></div>
+    <script type="module" src="./src/pages/home.tsx"></script>
   </body>
 </html>

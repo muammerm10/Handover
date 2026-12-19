@@ -2,42 +2,14 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="Teslim anı kanıtı: videonun kesilmediğini ve o anda çekildiğini Monad üzerinde kanıtlar." />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191820'/%3E%3Crect x='6' y='11' width='9' height='9' rx='2' fill='%23fff'/%3E%3Crect x='18' y='12' width='7' height='7' rx='1.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
     <title>Handover · Kamera</title>
-    <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <main class="cam">
-      <div class="top">
-        <div id="recDot" class="rec-dot" hidden></div>
-        <p id="recText" class="rec-text mono">HAZIR</p>
-        <p id="bal" class="bal mono"></p>
-      </div>
-
-      <video id="preview" playsinline muted autoplay></video>
-
-      <p id="count" class="count">0 mühür</p>
-      <p id="spent" class="line">Henüz mühür yok</p>
-      <p id="last" class="line mono"></p>
-
-      <p id="note" class="note" hidden></p>
-
-      <div class="actions">
-        <button id="start" class="btn primary">Çekimi başlat</button>
-        <button id="stop" class="btn" hidden>Kaydı bitir</button>
-        <a id="download" class="btn primary" hidden>Videoyu indir</a>
-        <a id="downloadCut" class="btn" hidden>Kesik halini indir</a>
-        <a id="toVerify" class="btn" hidden>Zincirde gör</a>
-      </div>
-
-      <details>
-        <summary class="line">Cüzdan ve oturum</summary>
-        <p class="line" style="margin-top: 10px">Mühür cüzdanı (yalnızca bu tarayıcıda durur):</p>
-        <p id="addr" class="addr mono"></p>
-        <p style="margin-top: 10px"><button id="copyAddr" class="btn">Adresi kopyala</button></p>
-        <p id="session" class="addr mono" style="margin-top: 10px"></p>
-      </details>
-    </main>
-    <script type="module" src="./src/camera.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="./src/pages/camera.tsx"></script>
   </body>
 </html>
