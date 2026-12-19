@@ -99,8 +99,40 @@ export function Playground({ compact }: { compact?: boolean }) {
   });
 
   const touched = ops.some((o) => o !== "keep");
-  const toggle = (i: number) => setOps((prev) => prev.map((o, k) => (k === i ? (o === tool ? "keep" : tool) : o)));
   const stamp = stamps[v.tone];
+
+  // Küçük (ana sayfa) sürüm kendi kendine oynar: kareler tek tek düşer, sırayla yeşile döner,
+  // damga basılır; sonraki turda bir saniyesi kesilmiş hali gösterilir. Kullanıcı bir kareye
+  // dokununca otomatik oynatma durur ve kontrol ona geçer.
+  const [auto, setAuto] = useState(!!compact);
+  const [step, setStep] = useState(compact ? 0 : SECONDS + 1);
+  useEffect(() => {
+    if (!auto) return;
+    const done = step > SECONDS;
+    const timer = window.setTimeout(
+      () => {
+        if (!done) return setStep((s) => s + 1);
+        setOps((prev) => {
+          const next = new Array<Op>(SECONDS).fill("keep");
+          if (prev[9] !== "cut") next[9] = "cut";
+          return next;
+        });
+        setStep(0);
+      },
+      done ? 3600 : step === SECONDS ? 550 : 130,
+    );
+    return () => clearTimeout(timer);
+  }, [auto, step]);
+
+  const playing = auto && step <= SECONDS;
+  const shown: Cell[] = playing
+    ? cells.slice(0, step).map((c) => ({ index: c.index, color: "pending", word: seals ? `#${seals[c.index].sealedBlock}` : "" }))
+    : cells;
+  const toggle = (i: number) => {
+    setAuto(false);
+    setStep(SECONDS + 1);
+    setOps((prev) => prev.map((o, k) => (k === i ? (o === tool ? "keep" : tool) : o)));
+  };
 
   return (
     <div className="panel relative overflow-hidden">
@@ -149,38 +181,46 @@ export function Playground({ compact }: { compact?: boolean }) {
 
         <p className="mt-4 text-sm text-muted-foreground">
           {compact
-            ? L("Bir saniyeye tıklayın: o saniyeyi videodan kesin.", "Click a second to cut it out of the video.")
+            ? auto ? L("Kendi kendine oynuyor. Bir saniyeye tıklayın: kontrol sizde, o saniyeyi kesin.", "Playing by itself. Click a second to take over and cut it.") : L("Bir saniyeye tıklayın: o saniyeyi videodan kesin.", "Click a second to cut it out of the video.")
             : tools.find((t) => t.id === tool)!.hint + L(": bir kareye tıklayın.", ": click a square.")}
         </p>
 
         <div className="mt-3 min-h-[92px]">
-          <Timeline cells={cells} size="sm" onSelect={toggle} />
+          <Timeline cells={shown} size="sm" onSelect={toggle} stagger={auto && !playing ? 0.045 : 0} />
         </div>
 
         {/* hüküm + damga */}
         <div className="mt-4 flex min-h-[64px] items-center justify-between gap-4 border-t-2 border-dashed border-foreground/30 pt-4">
-          <AnimatePresence mode="wait">
-            <motion.p
-              key={v.text}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
-              className="font-display text-xl font-bold leading-tight sm:text-2xl"
-            >
-              {v.text}
-            </motion.p>
-          </AnimatePresence>
-          {/* Damga: hüküm değişince yeniden "basılır". */}
-          <motion.span
-            key={stamp.text}
-            initial={{ scale: 2.4, rotate: -22, opacity: 0 }}
-            animate={{ scale: 1, rotate: -7, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 520, damping: 18 }}
-            className={cn("stamp shrink-0 text-sm sm:text-base", stamp.cls)}
-          >
-            {stamp.text}
-          </motion.span>
+          {playing ? (
+            <p className="tnum font-mono text-sm text-muted-foreground">
+              {L("mühürler zincirle karşılaştırılıyor…", "matching seals against the chain…")} {Math.min(step, SECONDS)}/{SECONDS}
+            </p>
+          ) : (
+            <>
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={v.text}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, delay: auto ? 0.75 : 0 }}
+                  className="font-display text-xl font-bold leading-tight sm:text-2xl"
+                >
+                  {v.text}
+                </motion.p>
+              </AnimatePresence>
+              {/* Damga: hüküm değişince yeniden "basılır". Otomatik turda kareler döndükten sonra iner. */}
+              <motion.span
+                key={stamp.text + (auto ? ops[9] : "")}
+                initial={{ scale: 2.4, rotate: -22, opacity: 0 }}
+                animate={{ scale: 1, rotate: -7, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 520, damping: 18, delay: auto ? 0.85 : 0 }}
+                className={cn("stamp shrink-0 text-sm sm:text-base", stamp.cls)}
+              >
+                {stamp.text}
+              </motion.span>
+            </>
+          )}
         </div>
 
         {!compact && (
