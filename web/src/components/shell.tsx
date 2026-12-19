@@ -1,7 +1,10 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { ArrowUpRight, Moon, Sun } from "lucide-react";
 import { chain, sealRegistryAddress } from "@/chain";
-import { ConnectButton } from "@/components/connect-button";
+
+// Tembel yükleme: cüzdan düğmesi kamera denetleyicisini getirir (mühür anahtarı + WebSocket).
+// Kod ekranı bu dosyadan yalnızca Wordmark/ThemeToggle aldığı için onu hiç yüklememeli.
+const ConnectButton = lazy(() => import("@/components/connect-button").then((m) => ({ default: m.ConnectButton })));
 import { L, lang, setLang } from "@/lib/i18n";
 import { setTheme, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -106,7 +109,9 @@ export function Shell({ children, current, wide }: { children: ReactNode; curren
             </a>
             <LangToggle className="ml-1" />
             <ThemeToggle />
-            <ConnectButton className="ml-1 max-xl:hidden" />
+            <Suspense fallback={null}>
+              <ConnectButton className="ml-1 max-xl:hidden" />
+            </Suspense>
             <a
               href="./camera.html"
               className="hard-sm ml-2 inline-flex h-9 items-center rounded-md border-2 border-ink bg-tape px-3.5 text-sm font-bold text-ink outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring active:translate-x-[2px] active:translate-y-[2px] active:shadow-none max-sm:hidden"

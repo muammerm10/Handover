@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
 import { ArrowLeft } from "lucide-react";
 import { httpClient, publicClient } from "@/chain";
@@ -175,21 +174,8 @@ function Screen() {
           <div className="min-w-0">
             <p className="font-mono text-[2.2vmin] uppercase tracking-widest text-muted-foreground">{L("blok", "block")}</p>
             <p className="tnum flex font-mono text-[8.5vmin] font-semibold leading-none tracking-tight">
-              {digits.map((ch, i) => (
-                <span key={i} className="relative inline-flex h-[1em] overflow-hidden">
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span
-                      key={ch}
-                      initial={{ y: "60%", opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: "-60%", opacity: 0 }}
-                      transition={{ duration: 0.12, ease: "easeOut" }}
-                    >
-                      {ch}
-                    </motion.span>
-                  </AnimatePresence>
-                </span>
-              ))}
+              {/* Rakamlar animasyonsuz: saniyede ~3 blokta kayan rakamlar üst üste binip videoda okunmuyordu. */}
+              {digits.join("")}
             </p>
           </div>
           <div className="shrink-0 text-right">

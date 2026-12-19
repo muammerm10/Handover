@@ -27,6 +27,8 @@ export function WalletPanel() {
     toast.success(L("Adres kopyalandı", "Address copied"));
   };
   const recording = s.phase === "recording" || s.phase === "starting" || s.phase === "finishing";
+  // Son mühürler zincire düşmeden bakiye çekilirse bekleyen mühürler bakiyesiz kalır.
+  const sealsPending = s.dots.some((d) => d !== "onchain");
 
   return (
     <div className="flex flex-col gap-4">
@@ -85,7 +87,7 @@ export function WalletPanel() {
               variant="ghost"
               size="sm"
               className="mt-2 w-full text-muted-foreground"
-              disabled={f.busy !== null || recording}
+              disabled={f.busy !== null || recording || sealsPending}
               onClick={() => void refundToWallet(() => (void refreshBalance(), toast.success(L("Kalan MON cüzdanınıza gönderildi", "Remaining MON sent back to your wallet"))))}
             >
               {f.busy === "refund" ? <Loader2 className="animate-spin" /> : <Undo2 />} {L("Kalanı cüzdanıma geri gönder", "Send the rest back to my wallet")}
