@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
 import { ArrowLeft } from "lucide-react";
 import { httpClient, publicClient } from "@/chain";
-import { ThemeToggle, Wordmark } from "@/components/shell";
+import { ThemeToggle, Wordmark } from "@/components/brand";
 import { L, lang, locale } from "@/lib/i18n";
 import { mount } from "@/lib/mount";
 import { cn } from "@/lib/utils";
@@ -38,7 +38,7 @@ function Screen() {
       if (canvas.current) {
         void QRCode.toCanvas(canvas.current, formatPayload(number, hash), {
           errorCorrectionLevel: "M",
-          margin: 3,
+          margin: 4,
           width: 720,
           color: { dark: "#111111", light: "#ffffff" },
         });
@@ -142,12 +142,12 @@ function Screen() {
           geçiş, saydamlık ya da animasyon yok; koyu temada yalnızca kartın çevresi kararır.
         */}
         <div className="relative rounded-[28px] bg-white p-[2.2vmin] shadow-[0_1px_0_0_rgb(0_0_0/0.04),0_30px_60px_-30px_rgb(0_0_0/0.35)] ring-1 ring-black/10 dark:ring-white/25">
-          {["left-3 top-3 border-l-[3px] border-t-[3px] rounded-tl-xl", "right-3 top-3 border-r-[3px] border-t-[3px] rounded-tr-xl", "bottom-3 left-3 border-b-[3px] border-l-[3px] rounded-bl-xl", "bottom-3 right-3 border-b-[3px] border-r-[3px] rounded-br-xl"].map((c) => (
-            <span key={c} aria-hidden className={cn("absolute size-7 border-neutral-950", c)} />
+          {["-left-2.5 -top-2.5 border-l-[3px] border-t-[3px] rounded-tl-[34px]", "-right-2.5 -top-2.5 border-r-[3px] border-t-[3px] rounded-tr-[34px]", "-bottom-2.5 -left-2.5 border-b-[3px] border-l-[3px] rounded-bl-[34px]", "-bottom-2.5 -right-2.5 border-b-[3px] border-r-[3px] rounded-br-[34px]"].map((c) => (
+            <span key={c} aria-hidden className={cn("absolute size-9 border-foreground", c)} />
           ))}
           <canvas
             ref={canvas}
-            className="aspect-square !h-auto !w-[min(82vw,52dvh)] [image-rendering:pixelated]"
+            className="aspect-square !h-auto !w-[min(88vw,58dvh)] [@media(max-height:520px)]:!w-[62dvh] [image-rendering:pixelated]"
             aria-label={L("Blok numarası ve hash'ini taşıyan QR kod", "QR code carrying the block number and hash")}
           />
         </div>
@@ -170,26 +170,13 @@ function Screen() {
       </div>
 
       {/* blok bilgisi */}
-      <div className="w-full max-w-xl rounded-3xl border bg-card px-5 py-4">
+      <div className="panel-flat w-full max-w-xl px-5 py-4 [@media(max-height:520px)]:hidden">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="font-mono text-[2.2vmin] uppercase tracking-widest text-muted-foreground">{L("blok", "block")}</p>
             <p className="tnum flex font-mono text-[8.5vmin] font-semibold leading-none tracking-tight">
-              {digits.map((ch, i) => (
-                <span key={i} className="relative inline-flex h-[1em] overflow-hidden">
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span
-                      key={ch}
-                      initial={{ y: "60%", opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: "-60%", opacity: 0 }}
-                      transition={{ duration: 0.12, ease: "easeOut" }}
-                    >
-                      {ch}
-                    </motion.span>
-                  </AnimatePresence>
-                </span>
-              ))}
+              {/* Rakamlar animasyonsuz: saniyede üç kez değişirken geçiş, videoda üst üste binmiş görünür. */}
+              {block ? block.number.toLocaleString(locale) : "–"}
             </p>
           </div>
           <div className="shrink-0 text-right">
@@ -201,7 +188,7 @@ function Screen() {
             </p>
           </div>
         </div>
-        <p className="mt-3 border-t pt-3 text-[2.5vmin] leading-snug text-muted-foreground">
+        <p className="mt-3 border-t pt-3 text-[2.5vmin] leading-snug text-muted-foreground [@media(max-height:520px)]:hidden">
           {L(
             "Bu kod her blokta değişir ve önceden tahmin edilemez. Çekim boyunca kadrajda tutun.",
             "This code changes every block and cannot be predicted. Keep it in frame for the whole recording.",

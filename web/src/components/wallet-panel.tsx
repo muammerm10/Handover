@@ -26,7 +26,9 @@ export function WalletPanel() {
     void navigator.clipboard?.writeText(s.address);
     toast.success(L("Adres kopyalandı", "Address copied"));
   };
-  const recording = s.phase === "recording" || s.phase === "starting" || s.phase === "finishing";
+  // Kayıt sürerken ya da son mühürler henüz zincire düşmemişken iade kapalıdır: bakiye
+  // çekilirse bekleyen mühürler ücretsiz kalır.
+  const recording = s.phase === "recording" || s.phase === "starting" || s.phase === "finishing" || s.dots.some((d) => d !== "onchain");
 
   return (
     <div className="flex flex-col gap-4">

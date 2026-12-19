@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight, Moon, Sun } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { chain, sealRegistryAddress } from "@/chain";
 import { ConnectButton } from "@/components/connect-button";
-import { L, lang, setLang } from "@/lib/i18n";
-import { setTheme, useTheme } from "@/lib/theme";
+import { LangToggle, ThemeToggle, Wordmark } from "@/components/brand";
+import { L } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+export { LangToggle, ThemeToggle, Wordmark };
 
 export const REPO_URL = "https://github.com/muammerm10/Handover";
 
@@ -15,57 +17,6 @@ const links: { href: string; label: string; wide?: boolean; short?: string }[] =
   { href: "./camera.html", label: L("Kamera", "Camera") },
   { href: "./verify.html", label: L("Doğrula", "Verify") },
 ];
-
-/** Sözcük işareti: yan yana iki kare, biri dolu biri çerçeve; "mühürlenen parça". */
-export function Wordmark({ className, asText }: { className?: string; asText?: boolean }) {
-  const inner = (
-    <>
-      <span className="flex gap-[3px]" aria-hidden>
-        <span className="size-3 rounded-[3px] bg-foreground" />
-        <span className="size-3 rounded-[3px] border-2 border-foreground" />
-      </span>
-      Handover
-    </>
-  );
-  const cls = cn("font-display inline-flex items-center gap-2 text-lg font-extrabold", className);
-  // asText: zaten bir bağlantının içindeyken (iç içe <a> olmasın).
-  return asText ? <span className={cls}>{inner}</span> : <a href="./index.html" className={cls}>{inner}</a>;
-}
-
-export function ThemeToggle({ className }: { className?: string }) {
-  const theme = useTheme();
-  const next = theme === "dark" ? "light" : "dark";
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(next)}
-      aria-label={next === "dark" ? L("Koyu temaya geç", "Switch to dark theme") : L("Açık temaya geç", "Switch to light theme")}
-      className={cn(
-        "rounded-md p-2 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-    >
-      {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-    </button>
-  );
-}
-
-export function LangToggle({ className }: { className?: string }) {
-  const next = lang === "tr" ? "en" : "tr";
-  return (
-    <button
-      type="button"
-      onClick={() => setLang(next)}
-      aria-label={next === "en" ? "Switch to English" : "Türkçeye geç"}
-      className={cn(
-        "rounded-md px-2 py-1.5 font-mono text-xs font-semibold uppercase text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-    >
-      {next}
-    </button>
-  );
-}
 
 export function Shell({ children, current, wide }: { children: ReactNode; current?: string; wide?: boolean }) {
   const width = wide ? "max-w-7xl" : "max-w-6xl";

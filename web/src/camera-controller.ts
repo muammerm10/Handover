@@ -83,11 +83,17 @@ let tagged = false;
 /** Bir mührün yaklaşık ücreti: Monad'da ücret gas limitinden kesilir. */
 const sealCost = () => gasLimit * (maxFeePerGas / 2n);
 
-publicClient.watchBlockNumber({
-  emitMissed: false,
-  onBlockNumber: (n) => (seenBlock = n),
-  onError: () => {},
-});
+/** Blok takibi yalnızca kamera açılınca başlar; diğer sayfalarda fazladan abonelik açılmaz. */
+let watching = false;
+function watchBlocks() {
+  if (watching) return;
+  watching = true;
+  try {
+    publicClient.watchBlockNumber({ emitMissed: false, onBlockNumber: (n) => (seenBlock = n), onError: () => {} });
+  } catch {
+    watching = false;
+  }
+}
 
 export async function refreshBalance() {
   try {
@@ -130,7 +136,7 @@ async function poll() {
           args: [sessionId, 3599, `0x${"00".repeat(20)}`, 1, 0],
           account: account.address,
         });
-        gasLimit = (next * 12n) / 10n;
+        gasLimit = (next * 11n) / 10n;
       } catch {
         limitTuned = false;
       }
@@ -202,6 +208,7 @@ async function sealChunk(blob: Blob, index: number) {
 
 /** Kamerayı önizleme için açar (izin penceresi burada çıkar). */
 export async function openCamera(): Promise<MediaStream | null> {
+  watchBlocks();
   const existing = camera.get().stream;
   if (existing) return existing;
   try {
@@ -255,9 +262,9 @@ export async function startRecording() {
       httpClient.getBalance({ address: account.address }),
     ]);
     nonce = n;
-    // Ücret gas limitinden kesilir: limit, ölçümün %20 fazlası.
-    gasLimit = (estimate * 12n) / 10n;
-    tagGasLimit = (tagEstimate * 12n) / 10n;
+    // Ücret gas limitinden kesilir: limit, ölçümün %10 fazlası.
+    gasLimit = (estimate * 11n) / 10n;
+    tagGasLimit = (tagEstimate * 11n) / 10n;
     maxPriorityFeePerGas = fees.maxPriorityFeePerGas ?? 0n;
     maxFeePerGas = (fees.maxFeePerGas ?? 0n) * 2n;
     startBalance = bal;

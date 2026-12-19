@@ -43,6 +43,21 @@ async function refreshConnected() {
   }
 }
 
+/**
+ * Cüzdanı Monad testnet'e geçirir. Ağ cüzdanda ekli değilse (4902) ekletir; kullanıcı ağ
+ * değişimini reddettiyse ikinci bir pencere açmaz, hatayı yukarı verir.
+ */
+async function ensureChain() {
+  const wallet = client();
+  try {
+    await wallet.switchChain({ id: chain.id });
+  } catch (e) {
+    const code = (e as any)?.code ?? (e as any)?.cause?.code;
+    if (code !== 4902 && !/unrecognized chain|not been added|4902/i.test(String((e as Error)?.message))) throw e;
+    await wallet.addChain({ chain });
+  }
+}
+
 /** Cüzdanı bağlar ve Monad testnet'e geçirir (ağ ekli değilse ekletir). */
 export async function connectWallet() {
   if (!provider()) return;
@@ -50,11 +65,7 @@ export async function connectWallet() {
   try {
     const wallet = client();
     const [address] = await wallet.requestAddresses();
-    try {
-      await wallet.switchChain({ id: chain.id });
-    } catch {
-      await wallet.addChain({ chain });
-    }
+    await ensureChain();
     funding.set({ connected: address });
     await refreshConnected();
   } catch (e) {
@@ -70,6 +81,8 @@ export async function fundSealWallet(amountMon: string, onDone?: () => void) {
   if (!connected) return;
   funding.set({ busy: "fund", error: null });
   try {
+    // Otomatik yeniden bağlanmada cüzdan başka bir ağda kalmış olabilir.
+    await ensureChain();
     const hash = await client().sendTransaction({
       account: connected,
       to: sealAccount().address,
@@ -138,6 +151,11 @@ async function restore() {
       funding.set({ connected: accounts[0] });
       void refreshConnected();
     }
+    // Cüzdanda hesap değişirse bağlı adres de değişsin; yoksa fonlama eski adresle reddedilir.
+    (p as any).on?.("accountsChanged", (next: Address[]) => {
+      funding.set({ connected: next[0] ?? null, connectedBalance: null });
+      void refreshConnected();
+    });
   } catch {
     /* sessizce geç */
   }

@@ -359,6 +359,13 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   }
   if (run !== runId) return;
 
+  // Kod ekranı zincirin en yeni (henüz kesinleşmemiş) bloğunu gösterir; nadiren o blok kanonik
+  // olmayabilir ve hash tutmaz. Bütün videoda yalnızca tek bir saniye tutmuyorsa ve geri kalanı
+  // doğrulanmışsa bu "sahte kod" değil okuma kaçağı sayılır.
+  const fakes = [...states].filter(([, st]) => st === "fake").map(([i]) => i);
+  const freshCount = [...states.values()].filter((st) => st === "fresh").length;
+  if (fakes.length === 1 && freshCount >= 3) states.delete(fakes[0]);
+
   // Tek saniyelik okuma kaçağı: kod ekranı kadrajdayken bile bazı karelerde QR çözülemez
   // (hareket bulanıklığı, ekranın kod değiştirdiği an). Bir önceki ve bir sonraki saniye
   // doğrulanmışsa aradaki tek saniye de doğrulanmış sayılır; iki saniye ve üstü sarı kalır.
