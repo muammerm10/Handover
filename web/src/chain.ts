@@ -15,8 +15,9 @@ export const publicClient = createPublicClient({
 /** Abonelik kullanmayan, yalnızca HTTP istemcisi (sorgu döngüsü için). */
 export const httpClient = createPublicClient({ chain, transport: http(HTTP_RPC) });
 
-/** Deploy sonrası web/.env içine VITE_SEAL_REGISTRY=0x... yazılır. Adres sır değildir. */
-export const sealRegistryAddress = import.meta.env.VITE_SEAL_REGISTRY as Address | undefined;
+/** Monad testnetteki SealRegistry. Başka bir deploy için VITE_SEAL_REGISTRY ile değiştirilebilir. */
+export const sealRegistryAddress = (import.meta.env.VITE_SEAL_REGISTRY ||
+  "0xb6bD202465d3286f56212dA25aDE9C9662f169b4") as Address | undefined;
 
 export const explorerTx = (hash: string) => `${chain.blockExplorers.default.url}/tx/${hash}`;
 
