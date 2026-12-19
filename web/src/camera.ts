@@ -215,7 +215,10 @@ async function start() {
   lastTx = null;
   limitTuned = false;
 
-  const mimeType = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+  // iPhone/iPad webm kaydedebilir ama kendi oynatıcısı webm açamaz; orada mp4 tercih edilir.
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  const webm = ["video/webm;codecs=vp8,opus", "video/webm"];
+  const mimeType = (apple ? ["video/mp4", ...webm] : [...webm, "video/mp4"]).find((m) => MediaRecorder.isTypeSupported(m));
   recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_500_000 });
   recorder.ondataavailable = (ev) => {
     if (ev.data.size === 0) return;
