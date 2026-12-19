@@ -49,6 +49,8 @@ async function refreshConnected() {
  */
 async function ensureChain() {
   const wallet = client();
+  // Zaten doğru ağdaysa cüzdana hiç istek gitmez.
+  if ((await wallet.getChainId()) === chain.id) return;
   try {
     await wallet.switchChain({ id: chain.id });
   } catch (e) {
