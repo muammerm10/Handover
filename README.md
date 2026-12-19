@@ -49,9 +49,9 @@ Monad'da ücret kullanılan gas'tan değil gas limitinden kesilir. Kamera bu yü
 
 | Renk | Anlamı |
 |---|---|
-| Yeşil | Parça tutuyor |
-| Sarı | Parça tutuyor ama mührü geç girmiş (yeniden gönderilmiş) |
-| Kırmızı | Parça kesilmiş ya da değiştirilmiş |
+| Yeşil | Parça tutuyor **ve** o saniyede kod ekranı görünüyor, koddaki hash zincirle tutuyor: o anda çekildi |
+| Sarı | Parça tutuyor ama o saniye kanıtsız: karede kod ekranı yok, kod eski ya da mühür geç girmiş |
+| Kırmızı | Parça kesilmiş, değiştirilmiş ya da karedeki kod zincirdeki blokla tutmuyor |
 | Gri | Mühür zincire hiç düşmemiş (video kesilmiş demek değildir) |
 
 ## Bilinen sınırlar

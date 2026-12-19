@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import { httpClient, publicClient, sealRegistryAbi, sealRegistryAddress } from "./chain";
 import { fingerprint, lateSeals, matchChunks, type MatchResult, type Seal } from "./match";
-import { scanVideo } from "./qrscan";
+import { scanVideo, type QrSample } from "./qrscan";
 import { verdict, type Tone } from "./verdict";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -190,84 +190,124 @@ async function verifyFile(file: File) {
     const url = URL.createObjectURL(file);
     player.src = url;
     player.hidden = false;
-    if (seals.some(Boolean)) void checkQr(url, result, run, v);
+    if (seals.some(Boolean)) void checkQr(url, result, late, run, v);
   } catch (e) {
     setPill("bad", "Doğrulanamadı");
     sub.textContent = (e as Error).message.split("\n")[0];
   }
 }
 
-/** Karelerdeki QR'ı okur, blok hash'ini zincirle karşılaştırır, çekim–mühür farkını ölçer. */
-async function checkQr(url: string, result: MatchResult, run: number, v: { tone: Tone; text: string }) {
-  // Yeşil kareler yalnızca "kesilmedi" der. "O anda çekildi" demek için karede kod ekranı gerekir;
-  // yoksa hüküm yeşil kalmaz.
-  const noLowerBound = (why: string) => {
-    if (v.tone === "ok" || v.tone === "late") setPill("late", `${v.text} · ${why}`);
-  };
+/** Çekim ile mühür arasında en fazla bu kadar blok olabilir (≈15 sn); fazlası "kod eski". */
+const MAX_GAP_BLOCKS = 40;
+
+type QrState = "fresh" | "stale" | "fake";
+
+/**
+ * Her saniye için karedeki kod ekranını denetler ve kareleri son rengine boyar:
+ *   yeşil   = parça tutuyor VE o saniyede kod ekranı görünüyor, zincirle tutuyor, mühre yakın
+ *   sarı    = parça tutuyor ama o saniyenin "o anda çekildiği" kanıtsız (QR yok, kod eski, geç mühür)
+ *   kırmızı = kesilmiş, değiştirilmiş ya da koddaki hash zincirle tutmuyor
+ */
+async function checkQr(url: string, result: MatchResult, late: boolean[], run: number, v: { tone: Tone; text: string }) {
+  const present = result.chunks.filter((c) => c.status === "ok" || c.status === "modified");
+  const matched = result.chunks.filter((c) => c.status === "ok");
+  const square = (i: number) => grid.children[i] as HTMLElement | undefined;
+
+  matched.forEach((c) => square(c.index)?.classList.add("pending"));
+  if (v.tone !== "bad") setPill("none", `${v.text} · kod ekranı denetleniyor…`);
   qrline.hidden = false;
   qrline.className = "qrline";
   qrline.textContent = "Kod ekranı aranıyor…";
-  const samples = await scanVideo(url, 1, (t, found) => {
-    if (run === runId) qrline.textContent = `Kod ekranı aranıyor… ${t.toFixed(0)}. sn · ${found} kare okundu`;
+
+  const samples = await scanVideo(url, 0.3, (t, found) => {
+    if (run === runId) qrline.textContent = `Kod ekranı aranıyor… ${t.toFixed(0)}. sn · ${found} karede okundu`;
   });
   if (run !== runId) return;
-  if (samples.length === 0) {
-    qrline.className = "qrline bad";
-    qrline.textContent =
-      "Karelerde kod ekranı yok. Video kesilmemiş, ama ne zaman çekildiği kanıtlanamıyor: önceden çekilmiş bir görüntü de böyle mühürlenebilir.";
-    noLowerBound("ne zaman çekildiği kanıtsız (kod ekranı yok)");
-    return;
+
+  // Her saniye için okunan ilk kod yeter.
+  const firstBySecond = new Map<number, QrSample>();
+  for (const s of samples) {
+    const chunk = present[Math.min(present.length - 1, Math.floor(s.time))];
+    if (chunk && chunk.status === "ok" && !firstBySecond.has(chunk.index)) firstBySecond.set(chunk.index, s);
   }
 
-  // Dosyadaki parçaların sırası: kesilen parçalar dosyada yer kaplamaz.
-  const present = result.chunks.filter((c) => c.status === "ok" || c.status === "modified");
-  const picked = samples.length > 24 ? samples.filter((_, i) => i % Math.ceil(samples.length / 24) === 0) : samples;
-  let good = 0;
-  let fake = 0;
+  const states = new Map<number, QrState>();
   const gaps: number[] = [];
-  for (const s of picked) {
-    try {
-      const block = await httpClient.getBlock({ blockNumber: s.block });
-      if (block.hash.slice(2, 18) !== s.prefix) {
-        fake++;
-        continue;
+  const hashes = new Map<bigint, string | null | undefined>();
+  for (const [index, s] of firstBySecond) {
+    if (!hashes.has(s.block)) {
+      try {
+        hashes.set(s.block, (await httpClient.getBlock({ blockNumber: s.block })).hash);
+      } catch (e) {
+        // Böyle bir blok yoksa kod uydurma; ağ hatasıysa o saniye "okunamadı" sayılır.
+        hashes.set(s.block, (e as Error).name === "BlockNotFoundError" ? null : undefined);
       }
-      good++;
-      const chunk = present[Math.min(present.length - 1, Math.floor(s.time))];
-      const seal = chunk ? seals[chunk.index] : null;
-      if (seal) gaps.push(seal.sealedBlock - Number(s.block));
-    } catch {
-      fake++; // böyle bir blok yok
+    }
+    const hash = hashes.get(s.block);
+    if (hash === undefined) continue;
+    const gap = seals[index]!.sealedBlock - Number(s.block);
+    if (hash === null || hash.slice(2, 18) !== s.prefix || gap < -6) states.set(index, "fake");
+    else if (gap > MAX_GAP_BLOCKS) states.set(index, "stale");
+    else {
+      states.set(index, "fresh");
+      gaps.push(gap);
     }
   }
   if (run !== runId) return;
 
-  if (fake > 0) {
-    qrline.className = "qrline bad";
-    qrline.textContent = `Kod ekranı: ${picked.length} karenin ${fake} tanesindeki kod zincirdeki blokla tutmuyor.`;
-    setPill("bad", `${v.text} · kod ekranı sahte`);
-    return;
+  let green = 0;
+  let yellow = 0;
+  let fake = 0;
+  for (const c of matched) {
+    const sq = square(c.index);
+    const state = states.get(c.index);
+    let cls = "ok";
+    let word = `#${String(seals[c.index]!.sealedBlock).slice(-4)}`;
+    if (state === "fake") (cls = "modified"), (word = "sahte kod"), fake++;
+    else if (state === "stale") (cls = "late"), (word = "kod eski"), yellow++;
+    else if (!state) (cls = "late"), (word = "QR yok"), yellow++;
+    else if (late[c.index]) (cls = "late"), (word = "geç mühür"), yellow++;
+    else green++;
+    if (sq) {
+      sq.className = `sq ${cls}`;
+      sq.innerHTML = `<b>${c.index + 1}. sn</b><span>${word}</span>`;
+    }
   }
 
-  // Kod ekranının göründüğü saniyeleri karelerde işaretle.
-  const seen = new Set<number>();
-  for (const s of samples) {
-    const chunk = present[Math.min(present.length - 1, Math.floor(s.time))];
-    if (chunk) seen.add(chunk.index);
-  }
-  seen.forEach((i) => grid.children[i]?.classList.add("qr"));
-  const coverage = `${seen.size}/${present.length} saniyede kod ekranı görünüyor`;
-  if (seen.size < present.length / 2) noLowerBound(`yalnızca ${coverage}`);
-  else if (v.tone === "ok") setPill("ok", `${v.text} · o anda çekildi`);
+  // Eşleştirme hükmü kırmızıysa o kalır; eksik mühür varsa (gri) o bilgi de korunur.
+  const say = (tone: Tone, text: string, short: string) => {
+    if (v.tone === "bad") return;
+    if (v.tone === "none") setPill(tone === "ok" ? "none" : tone, `${v.text} · ${short}`);
+    else setPill(tone, text);
+  };
+
+  const n = matched.length;
   gaps.sort((a, b) => a - b);
   const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : null;
-  const worst = gaps.length ? gaps[gaps.length - 1] : null;
-  qrline.className = "qrline ok";
-  qrline.textContent =
-    `Kod ekranı: ${coverage}; denetlenen ${good} karenin hepsi zincirdeki blok hash'iyle tutuyor.` +
-    (median !== null
-      ? ` Çekim ile mühür arası ortanca ${median} blok (≈${(median * 0.4).toFixed(1).replace(".", ",")} sn), en fazla ${worst} blok.`
-      : "");
+  const gapText =
+    median !== null
+      ? ` Çekim ile mühür arası ortanca ${median} blok (≈${(median * 0.4).toFixed(1).replace(".", ",")} sn), en fazla ${gaps[gaps.length - 1]} blok.`
+      : "";
+
+  if (fake > 0) {
+    qrline.className = "qrline bad";
+    qrline.textContent = `Kod ekranı: ${fake} saniyede karedeki kod zincirdeki blokla tutmuyor. Görüntü sahte bir kod ekranı içeriyor.`;
+    setPill("bad", v.tone === "bad" ? `${v.text} · ${fake} saniyede sahte kod` : `${fake} saniyede sahte kod ekranı`);
+  } else if (green === 0) {
+    qrline.className = "qrline bad";
+    qrline.textContent =
+      "Karelerde geçerli kod ekranı yok. Parçalar tutuyor, ama ne zaman çekildiği kanıtlanamıyor: önceden çekilmiş bir görüntü de böyle mühürlenebilir.";
+    say("late", "Kesilmemiş · ama ne zaman çekildiği kanıtsız (kod ekranı yok)", "kod ekranı yok");
+  } else if (yellow > 0) {
+    qrline.className = "qrline";
+    qrline.textContent = `Kod ekranı: ${n} saniyenin ${green} tanesinde doğrulandı, ${yellow} saniye kanıtsız (sarı).${gapText}`;
+    say("late", `Kesilmemiş · ${yellow} saniye kanıtsız (kod ekranı yok ya da geç mühür)`, `${yellow} saniye kanıtsız`);
+  } else {
+    qrline.className = "qrline ok";
+    qrline.textContent = `Kod ekranı: ${n} saniyenin hepsinde doğrulandı.${gapText}`;
+    say("ok", `Kesintisiz · o anda çekildi · ${n}/${n} saniye`, "kod ekranı her saniyede doğrulandı");
+  }
+  if (v.tone === "bad" && fake === 0) setPill("bad", v.text);
 }
 
 // ---------- girdiler ----------
