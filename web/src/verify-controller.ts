@@ -301,7 +301,7 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
     verdict: v.tone === "bad" ? v : { tone: "none", text: `${v.text} · kod ekranı denetleniyor…` },
   });
 
-  const samples = await scanVideo(url, 0.3, (t, found) => {
+  const samples = await scanVideo(url, 0.12, (t, found) => {
     if (run === runId) verifier.set({ scan: { second: Math.floor(t), found } });
   });
   if (run !== runId) return;
@@ -338,6 +338,14 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   }
   if (run !== runId) return;
 
+  // Tek saniyelik okuma kaçağı: kod ekranı kadrajdayken bile bazı karelerde QR çözülemez
+  // (hareket bulanıklığı, ekranın kod değiştirdiği an). Bir önceki ve bir sonraki saniye
+  // doğrulanmışsa aradaki tek saniye de doğrulanmış sayılır; iki saniye ve üstü sarı kalır.
+  const bridged = new Set<number>();
+  for (const c of matched) {
+    if (!states.has(c.index) && states.get(c.index - 1) === "fresh" && states.get(c.index + 1) === "fresh") bridged.add(c.index);
+  }
+
   let green = 0;
   let yellow = 0;
   let fake = 0;
@@ -361,6 +369,10 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
     if (state === "stale") {
       yellow++;
       return { ...sq, qrBlock, color: "late", word: "kod eski", detail: `Karedeki kod ${qrBlock}. bloktan; mühür ondan ${sq.seal.sealedBlock - qrBlock!} blok sonra. ${base}` };
+    }
+    if (!state && bridged.has(sq.index)) {
+      green++;
+      return { ...sq, color: "ok", detail: `Bu saniyede kod okunamadı, ama bir önceki ve bir sonraki saniyede doğrulandı. ${base}` };
     }
     if (!state) {
       yellow++;

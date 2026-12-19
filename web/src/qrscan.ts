@@ -63,7 +63,7 @@ export function scanVideo(
       if (done || !video.videoWidth) return;
       if (time < nextAt) return;
       nextAt = time + everySec;
-      const scale = Math.min(1, 960 / video.videoWidth);
+      const scale = Math.min(1, 1280 / video.videoWidth);
       canvas.width = Math.round(video.videoWidth * scale);
       canvas.height = Math.round(video.videoHeight * scale);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -86,7 +86,7 @@ export function scanVideo(
     video.onended = finish;
     video.onerror = finish;
     video.onloadeddata = () => {
-      video.playbackRate = 4;
+      video.playbackRate = 3;
       bump();
       void video.play().catch(finish);
     };
