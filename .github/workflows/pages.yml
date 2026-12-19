@@ -2,9 +2,8 @@
 # Repo ayarı: Settings → Pages → Source: "GitHub Actions".
 name: pages
 
+# Asıl yayın Vercel'de; bu iş akışı yalnızca elle başlatılır.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
