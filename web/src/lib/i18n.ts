@@ -26,14 +26,21 @@ export function L(tr: string, en: string): string {
 }
 
 export function setLang(next: Lang) {
+  let saved = true;
   try {
     localStorage.setItem(KEY, next);
   } catch {
-    /* saklanamazsa bu oturumluk */
+    saved = false;
   }
+  // Depolama kapalıysa dil adreste taşınır; açıksa adres temiz kalır.
   const url = new URL(location.href);
-  url.searchParams.delete("lang");
-  location.replace(url);
+  if (saved) url.searchParams.delete("lang");
+  else url.searchParams.set("lang", next);
+  // location.replace(url) yalnızca #'den sonrası farklıysa ya da adres aynı ve #'liyse
+  // (ör. index.html#nasil) sayfayı yenilemez; dil değişmezdi. Adresi yerinde güncelleyip
+  // her durumda yeniden yüklüyoruz.
+  history.replaceState(history.state, "", url);
+  location.reload();
 }
 
 /** Sayı ve tarih biçimi için yerel ayar. */
