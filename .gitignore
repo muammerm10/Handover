@@ -1,0 +1,24 @@
+# sırlar
+.env
+.env.*
+!.env.example
+
+# web
+node_modules/
+dist/
+.vercel/
+
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# işletim sistemi / editör
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# demo çıktıları
+*.webm
+*.mp4
