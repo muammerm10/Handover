@@ -190,7 +190,7 @@ async function verifyFile(file: File) {
     const url = URL.createObjectURL(file);
     player.src = url;
     player.hidden = false;
-    if (seals.some(Boolean)) void checkQr(url, result, run);
+    if (seals.some(Boolean)) void checkQr(url, result, run, v);
   } catch (e) {
     setPill("bad", "Doğrulanamadı");
     sub.textContent = (e as Error).message.split("\n")[0];
@@ -198,7 +198,12 @@ async function verifyFile(file: File) {
 }
 
 /** Karelerdeki QR'ı okur, blok hash'ini zincirle karşılaştırır, çekim–mühür farkını ölçer. */
-async function checkQr(url: string, result: MatchResult, run: number) {
+async function checkQr(url: string, result: MatchResult, run: number, v: { tone: Tone; text: string }) {
+  // Yeşil kareler yalnızca "kesilmedi" der. "O anda çekildi" demek için karede kod ekranı gerekir;
+  // yoksa hüküm yeşil kalmaz.
+  const noLowerBound = (why: string) => {
+    if (v.tone === "ok" || v.tone === "late") setPill("late", `${v.text} · ${why}`);
+  };
   qrline.hidden = false;
   qrline.className = "qrline";
   qrline.textContent = "Kod ekranı aranıyor…";
@@ -207,7 +212,10 @@ async function checkQr(url: string, result: MatchResult, run: number) {
   });
   if (run !== runId) return;
   if (samples.length === 0) {
-    qrline.textContent = "Karelerde kod ekranı okunamadı: alt sınır yok (video kesilmiş demek değildir).";
+    qrline.className = "qrline bad";
+    qrline.textContent =
+      "Karelerde kod ekranı yok. Video kesilmemiş, ama ne zaman çekildiği kanıtlanamıyor: önceden çekilmiş bir görüntü de böyle mühürlenebilir.";
+    noLowerBound("ne zaman çekildiği kanıtsız (kod ekranı yok)");
     return;
   }
 
@@ -237,14 +245,26 @@ async function checkQr(url: string, result: MatchResult, run: number) {
   if (fake > 0) {
     qrline.className = "qrline bad";
     qrline.textContent = `Kod ekranı: ${picked.length} karenin ${fake} tanesindeki kod zincirdeki blokla tutmuyor.`;
+    setPill("bad", `${v.text} · kod ekranı sahte`);
     return;
   }
+
+  // Kod ekranının göründüğü saniyeleri karelerde işaretle.
+  const seen = new Set<number>();
+  for (const s of samples) {
+    const chunk = present[Math.min(present.length - 1, Math.floor(s.time))];
+    if (chunk) seen.add(chunk.index);
+  }
+  seen.forEach((i) => grid.children[i]?.classList.add("qr"));
+  const coverage = `${seen.size}/${present.length} saniyede kod ekranı görünüyor`;
+  if (seen.size < present.length / 2) noLowerBound(`yalnızca ${coverage}`);
+  else if (v.tone === "ok") setPill("ok", `${v.text} · o anda çekildi`);
   gaps.sort((a, b) => a - b);
   const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : null;
   const worst = gaps.length ? gaps[gaps.length - 1] : null;
   qrline.className = "qrline ok";
   qrline.textContent =
-    `Kod ekranı: ${good} karede okundu, hepsi zincirdeki blok hash'iyle tutuyor.` +
+    `Kod ekranı: ${coverage}; denetlenen ${good} karenin hepsi zincirdeki blok hash'iyle tutuyor.` +
     (median !== null
       ? ` Çekim ile mühür arası ortanca ${median} blok (≈${(median * 0.4).toFixed(1).replace(".", ",")} sn), en fazla ${worst} blok.`
       : "");

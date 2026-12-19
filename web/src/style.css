@@ -151,6 +151,14 @@ body:has(.cam) { background: var(--dark); }
 .sq.cut, .sq.modified { background: var(--bad); }
 .sq.late { background: var(--late); }
 .sq.missing { background: var(--none); }
+/* kod ekranının okunduğu saniye */
+.sq { position: relative; }
+.sq.qr::after {
+  content: "";
+  position: absolute; top: 5px; right: 5px;
+  width: 9px; height: 9px; border-radius: 2px;
+  background: var(--gold);
+}
 .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); margin-top: auto; }
 .legend b.ok { color: var(--ok); } .legend b.bad { color: var(--bad); }
 .legend b.late { color: var(--late); } .legend b.none { color: var(--none); }
