@@ -123,7 +123,7 @@ function Verify() {
               </motion.span>
             </AnimatePresence>
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider opacity-70">
+              <p className="flex items-center gap-2 whitespace-nowrap text-xs font-medium uppercase tracking-wider opacity-70">
                 {s.mode === "live" ? (
                   <>
                     <Radio className="size-3.5" /> {s.settled ? L("Paylaşılan çekim", "Shared recording") : L("Canlı görünüm", "Live view")}
@@ -150,7 +150,7 @@ function Verify() {
                 <p className="mt-2 font-mono text-xs opacity-75 sm:text-sm">{s.phase === "error" ? s.error : s.range}</p>
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 max-sm:w-full">
               <Button onClick={pick} size="lg" disabled={busy}>
                 <Upload /> {L("Video seç", "Choose video")}
               </Button>
