@@ -97,6 +97,7 @@ On Monad the fee is charged on the gas limit, not on gas used. The camera theref
 ## Prior work (disclosure)
 
 - **Design.** The idea, the flow and the pitch plan were written in a design document before the event. A clickable, non-functional UI mock-up and the pitch deck were also prepared beforehand.
+- **Intro animation.** The first 19 seconds of the pitch video (the parcel story) reuse a short cartoon made before the event; the rest of the video was recorded from the live site during the event.
 - **Measurements.** Block time and the gas of a simple write were measured on Monad testnet before the event, read-only.
 - **Code.** All code in this repository was written at the event; the first commit is at 10:50 on 19 December. The contract was deployed during the event.
 - **Tools.** AI coding agents (Claude) were used for development and testing.
