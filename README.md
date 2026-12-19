@@ -13,6 +13,11 @@
 
 <p align="center">Built at <strong>Monad Blitz Kayseri v2</strong> · 19 December 2026</p>
 
+<p align="center">
+  <a href="docs/handover-pitch.mp4"><img src="docs/handover-pitch.jpg" alt="Handover pitch video (71 seconds, Turkish with captions)" width="720" /></a><br/>
+  <a href="docs/handover-pitch.mp4"><strong>▶ Watch the 71-second pitch video</strong></a> (Turkish voice-over with captions)
+</p>
+
 | | |
 |---|---|
 | **Live app** | https://handover-psi-henna.vercel.app |

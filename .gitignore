@@ -22,6 +22,7 @@ Thumbs.db
 # demo çıktıları
 *.webm
 *.mp4
+!docs/handover-pitch.mp4
 
 .vercel
 .env*
