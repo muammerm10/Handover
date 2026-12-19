@@ -22,3 +22,6 @@ Thumbs.db
 # demo çıktıları
 *.webm
 *.mp4
+
+.vercel
+.env*
