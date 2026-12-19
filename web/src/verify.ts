@@ -1,6 +1,6 @@
 import type { Hex } from "viem";
 import { httpClient, publicClient, sealRegistryAbi, sealRegistryAddress } from "./chain";
-import { lateSeals, matchChunks, type MatchResult, type Seal } from "./match";
+import { fingerprint, lateSeals, matchChunks, type MatchResult, type Seal } from "./match";
 import { scanVideo } from "./qrscan";
 import { verdict, type Tone } from "./verdict";
 
@@ -150,17 +150,34 @@ async function verifyFile(file: File) {
   sub.textContent = "";
   grid.replaceChildren();
 
-  const fromName = SESSION_RE.exec(file.name)?.[0] ?? SESSION_RE.exec(sessionInput.value)?.[0];
-  if (!fromName) {
-    setPill("bad", "Oturum numarası bulunamadı");
-    sub.textContent = "Dosya adında oturum numarası yok. Soldaki kutuya oturum numarasını yazıp dosyayı yeniden seçin.";
-    return;
-  }
-  sessionId = fromName.toLowerCase() as Hex;
-  sessionInput.value = sessionId;
-
   try {
-    const [bytes, list] = await Promise.all([file.arrayBuffer().then((b) => new Uint8Array(b)), loadSeals(sessionId)]);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+
+    // Oturum önce dosyanın içeriğinden bulunur (zincirdeki parmak izi); dosya adı değişmiş
+    // olabilir. Bulunamazsa dosya adına, o da yoksa elle girilen numaraya bakılır.
+    let found: string | undefined;
+    if (sealRegistryAddress) {
+      const byContent = await httpClient.readContract({
+        address: sealRegistryAddress,
+        abi: sealRegistryAbi,
+        functionName: "sessionOf",
+        args: [(await fingerprint(bytes)) as Hex],
+      });
+      if (!/^0x0+$/.test(byContent)) found = byContent;
+    }
+    found ??= SESSION_RE.exec(file.name)?.[0] ?? SESSION_RE.exec(sessionInput.value)?.[0];
+    if (run !== runId) return;
+    if (!found) {
+      setPill("bad", "Bu dosya için zincirde kayıt yok");
+      sub.textContent =
+        "Dosyanın başı hiçbir oturumla eşleşmiyor: bu sayfayla çekilmemiş, yeniden kodlanmış (örn. WhatsApp) ya da başı kesilmiş olabilir.";
+      return;
+    }
+    sessionId = found.toLowerCase() as Hex;
+    sessionInput.value = sessionId;
+    history.replaceState(null, "", `?oturum=${sessionId}`);
+
+    const list = await loadSeals(sessionId);
     if (run !== runId) return;
     seals = list;
     const result = await matchChunks(bytes, seals);

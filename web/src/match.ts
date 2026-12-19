@@ -43,6 +43,15 @@ export async function hash20(bytes: Uint8Array): Promise<string> {
   return hex;
 }
 
+/**
+ * Dosyanın parmak izi: ilk 1024 baytın (dosya kısaysa tamamının) hash20'si.
+ * Kamera bunu oturumla birlikte zincire yazar; doğrulayıcı dosya adına bakmadan oturumu bulur.
+ */
+export const FINGERPRINT_BYTES = 1024;
+export function fingerprint(file: Uint8Array): Promise<string> {
+  return hash20(file.subarray(0, Math.min(FINGERPRINT_BYTES, file.length)));
+}
+
 export async function matchChunks(file: Uint8Array, seals: (Seal | null)[]): Promise<MatchResult> {
   const n = seals.length;
   const chunks: ChunkResult[] = new Array(n);

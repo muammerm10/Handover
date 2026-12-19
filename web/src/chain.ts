@@ -17,7 +17,7 @@ export const httpClient = createPublicClient({ chain, transport: http(HTTP_RPC) 
 
 /** Monad testnetteki SealRegistry. Başka bir deploy için VITE_SEAL_REGISTRY ile değiştirilebilir. */
 export const sealRegistryAddress = (import.meta.env.VITE_SEAL_REGISTRY ||
-  "0xb6bD202465d3286f56212dA25aDE9C9662f169b4") as Address | undefined;
+  "0xc84C195b4a09F6bBEdDb42Bc833C6F268c9921CD") as Address | undefined;
 
 export const explorerTx = (hash: string) => `${chain.blockExplorers.default.url}/tx/${hash}`;
 
@@ -70,6 +70,24 @@ export const sealRegistryAbi = [
       { name: "sealedBlock", type: "uint32", indexed: false },
     ],
   },
+  {
+    type: "function",
+    name: "tag",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "sessionId", type: "bytes32" },
+      { name: "fingerprint", type: "bytes20" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "sessionOf",
+    stateMutability: "view",
+    inputs: [{ name: "fingerprint", type: "bytes20" }],
+    outputs: [{ name: "", type: "bytes32" }],
+  },
+  { type: "error", name: "FingerprintTaken", inputs: [] },
   { type: "error", name: "NotOwner", inputs: [] },
   { type: "error", name: "AlreadySealed", inputs: [] },
   { type: "error", name: "IndexTooHigh", inputs: [] },

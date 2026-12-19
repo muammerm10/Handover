@@ -5,7 +5,7 @@ Teslim anı kanıtı: bir videonun kesilmediğini ve o anda çekildiğini Monad 
 Monad Blitz Kayseri v2 · 19 Aralık 2026
 
 - **Canlı:** https://handover-psi-henna.vercel.app
-- **Kontrat (Monad testnet, chain 10143):** [`0xb6bD202465d3286f56212dA25aDE9C9662f169b4`](https://testnet.monadexplorer.com/address/0xb6bD202465d3286f56212dA25aDE9C9662f169b4)
+- **Kontrat (Monad testnet, chain 10143):** [`0xc84C195b4a09F6bBEdDb42Bc833C6F268c9921CD`](https://testnet.monadexplorer.com/address/0xc84C195b4a09F6bBEdDb42Bc833C6F268c9921CD)
 
 ## Sorun
 
@@ -19,7 +19,7 @@ Kargodan tuğla çıktı. Kutuyu açarken video çektiniz, ama satıcı "video k
 |---|---|---|
 | [`screen`](web/screen.html) | Sahnedeki telefon | Her blokta yeni bir QR gösterir: blok numarası + blok hash'inin ilk 8 baytı |
 | [`camera`](web/camera.html) | Çeken telefon | Videoyu 1 saniyelik parçalarla kaydeder, her parçanın sha256 özetini zincire mühürler |
-| [`verify`](web/verify.html) | Herhangi bir tarayıcı | Video dosyasını mühürlerle karşılaştırır; kesilen ya da değiştirilen saniyeyi gösterir |
+| [`verify`](web/verify.html) | Herhangi bir tarayıcı | Oturumu dosyanın içeriğinden bulur (dosya adı önemsiz), videoyu mühürlerle karşılaştırır; kesilen ya da değiştirilen saniyeyi gösterir |
 | [`SealRegistry`](contracts/src/SealRegistry.sol) | Monad testnet | Mühürleri saklar; mührün girdiği blok numarasını kontrat yazar |
 
 Bir çekim iki sınırla sıkıştırılır:

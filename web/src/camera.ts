@@ -1,6 +1,6 @@
 import { encodeFunctionData, formatEther, toHex, type Hex } from "viem";
 import { chain, explorerTx, httpClient, publicClient, sealRegistryAbi, sealRegistryAddress } from "./chain";
-import { hash20 } from "./match";
+import { fingerprint, hash20 } from "./match";
 import { sealAccount } from "./wallet";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -41,6 +41,7 @@ let chunks: Blob[] = [];
 let queue: Promise<void> = Promise.resolve();
 let nonce = 0;
 let gasLimit = 0n;
+let tagGasLimit = 0n;
 let maxFeePerGas = 0n;
 let maxPriorityFeePerGas = 0n;
 let sent = 0;
@@ -140,21 +141,24 @@ async function send(raw: Hex, attempt = 0): Promise<void> {
 async function sealChunk(blob: Blob, index: number) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const chunkHash = (await hash20(bytes)) as Hex;
+  const fees = { chainId: chain.id, type: "eip1559", to: sealRegistryAddress!, maxFeePerGas, maxPriorityFeePerGas } as const;
+
+  // İlk parçayla birlikte dosyanın parmak izini yaz: doğrulayıcı oturumu dosyadan bulur.
+  if (index === 0) {
+    const tagData = encodeFunctionData({
+      abi: sealRegistryAbi,
+      functionName: "tag",
+      args: [sessionId, (await fingerprint(bytes)) as Hex],
+    });
+    void send(await account.signTransaction({ ...fees, data: tagData, nonce: nonce++, gas: tagGasLimit }));
+  }
+
   const data = encodeFunctionData({
     abi: sealRegistryAbi,
     functionName: "seal",
     args: [sessionId, index, chunkHash, bytes.length, Number(seenBlock)],
   });
-  const raw = await account.signTransaction({
-    chainId: chain.id,
-    type: "eip1559",
-    to: sealRegistryAddress!,
-    data,
-    nonce: nonce++,
-    gas: gasLimit,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-  });
+  const raw = await account.signTransaction({ ...fees, data, nonce: nonce++, gas: gasLimit });
   sent++;
   render();
   void send(raw); // cevabı beklemeden sıradaki parçaya geç
@@ -181,7 +185,14 @@ async function start() {
 
   try {
     const zeroHash = `0x${"00".repeat(20)}` as Hex;
-    const [n, fees, estimate, bal] = await Promise.all([
+    const [tagEstimate, n, fees, estimate, bal] = await Promise.all([
+      httpClient.estimateContractGas({
+        address: sealRegistryAddress,
+        abi: sealRegistryAbi,
+        functionName: "tag",
+        args: [sessionId, toHex(crypto.getRandomValues(new Uint8Array(20)))],
+        account: account.address,
+      }),
       httpClient.getTransactionCount({ address: account.address, blockTag: "pending" }),
       httpClient.estimateFeesPerGas(),
       httpClient.estimateContractGas({
@@ -196,6 +207,7 @@ async function start() {
     nonce = n;
     // Ücret gas limitinden kesilir: limit, ilk mührün (en pahalısı) ölçümünün %20 fazlası.
     gasLimit = (estimate * 12n) / 10n;
+    tagGasLimit = (tagEstimate * 12n) / 10n;
     maxPriorityFeePerGas = fees.maxPriorityFeePerGas ?? 0n;
     maxFeePerGas = (fees.maxFeePerGas ?? 0n) * 2n;
     startBalance = balance = bal;
