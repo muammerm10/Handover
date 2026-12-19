@@ -1,8 +1,8 @@
 // QA: eşleştirme + hüküm uçtan uca senaryoları.
-// `it.fails` ile işaretli testler AÇIK BİR HATAYI belgeler: hata düzelince bu testler
-// kırmızıya döner; o zaman `.fails` kaldırılmalı.
+// İki test başlangıçta `it.fails` ile açık hataları belgeliyordu (#1 ve parmak izi uyuşmazlığı);
+// hatalar düzeltilince `.fails` kaldırıldı.
 import { describe, expect, it } from "vitest";
-import { fingerprint, FINGERPRINT_BYTES, hash20, lateSeals, matchChunks, type Seal } from "./match";
+import { collectHead, fingerprint, FINGERPRINT_BYTES, hash20, lateSeals, matchChunks, type Seal } from "./match";
 import { verdict } from "./verdict";
 
 function makeChunks(count: number, seed = 777): Uint8Array[] {
@@ -111,7 +111,7 @@ describe("QA: hüküm senaryoları", () => {
   });
 
   // Issue #1: mührü eksik saniye dosyadan kesilince de hüküm "Kesilmemiş".
-  it.fails("#1 — mührü eksik saniye KESİLMİŞSE hüküm 'Kesilmemiş' demiyor olmalı", async () => {
+  it("#1 — mührü eksik saniye KESİLMİŞSE hüküm 'Kesilmemiş' demiyor olmalı", async () => {
     const c = makeChunks(6);
     const seals = (await sealAll(c)).map((s, i) => (i === 2 ? null : s));
     const cut = await judge(join(c.filter((_, i) => i !== 2)), seals);
@@ -131,10 +131,29 @@ describe("QA: dosya parmak izi (kamera ↔ doğrulayıcı)", () => {
   });
 
   // İlk parça 1024 bayttan kısaysa (ör. yalnızca mp4 init segmenti; Chrome'da ölçülen 1200 bayt,
-  // Safari'de daha kısa olabilir) kamera ile doğrulayıcı farklı baytları hash'ler ve oturum
-  // içerikten bulunamaz.
-  it.fails("ilk parça < 1024 bayt → iki taraf aynı parmak izini bulmalı", async () => {
+  // Safari'de daha kısa olabilir) tek parçadan alınan parmak izi dosyadakiyle tutmaz. Kamera bu
+  // yüzden ilk 1024 bayt birikene kadar parçaları toplar (collectHead).
+  it("ilk parça < 1024 bayt → tek parçanın parmak izi tutmaz, biriktirilen tutar", async () => {
     const c = makeChunks(4).map((x, i) => (i === 0 ? new Uint8Array(FINGERPRINT_BYTES - 300).fill(3) : x));
-    expect(await fingerprint(c[0])).toBe(await fingerprint(join(c)));
+    expect(await fingerprint(c[0])).not.toBe(await fingerprint(join(c)));
+
+    let head: Uint8Array = new Uint8Array(0);
+    let usedChunks = 0;
+    for (const chunk of c) {
+      const collected = collectHead(head, chunk);
+      head = collected.head;
+      usedChunks++;
+      if (collected.full) break;
+    }
+    expect(usedChunks).toBe(2);
+    expect(head.length).toBe(FINGERPRINT_BYTES);
+    expect(await fingerprint(head)).toBe(await fingerprint(join(c)));
+  });
+
+  it("kayıt 1024 bayttan kısaysa parmak izi dosyanın tamamıdır", async () => {
+    const c = [new Uint8Array(300).fill(5), new Uint8Array(200).fill(6)];
+    let head: Uint8Array = new Uint8Array(0);
+    for (const chunk of c) head = collectHead(head, chunk).head;
+    expect(await fingerprint(head)).toBe(await fingerprint(join(c)));
   });
 });

@@ -27,10 +27,11 @@ describe("verdict", () => {
   it("bambaşka dosya", () => {
     expect(verdict(result(["modified", "modified"]), none(2)).tone).toBe("bad");
   });
-  it("eksik mühür kesinti sayılmaz", () => {
+  it("eksik mühür: o saniye için ne 'kesilmiş' ne 'kesilmemiş' denir", () => {
     const v = verdict(result(["ok", "missing", "ok"]), none(3));
     expect(v.tone).toBe("none");
-    expect(v.text).toContain("1 mühür zincire düşmemiş");
+    expect(v.text).toBe("2/3 parça tuttu · 2. saniyenin mührü yok, o saniye doğrulanamıyor");
+    expect(v.text).not.toContain("Kesilmemiş");
   });
   it("geç mühür sarı", () => {
     expect(verdict(result(["ok", "ok"]), [false, true]).tone).toBe("late");

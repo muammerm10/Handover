@@ -11,7 +11,7 @@ import { mount } from "@/lib/mount";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { Tone } from "@/verdict";
-import { follow, reset, startLive, verifier, verifyFile } from "@/verify-controller";
+import { follow, reset, SECONDS_PER_BLOCK, startLive, verifier, verifyFile } from "@/verify-controller";
 
 const tones: Record<Tone, { box: string; icon: ReactNode; bar: string }> = {
   ok: { box: "border-emerald-600/30 bg-emerald-50 text-emerald-950", bar: "bg-emerald-600", icon: <CircleCheck className="size-full" /> },
@@ -68,14 +68,14 @@ function Verify() {
     };
   }, []);
 
-  // Oynatıcıdaki saniye ↔ kare: dosyada bulunan parçalar sırayla 1'er saniyedir.
-  const inFile = useMemo(() => s.squares.filter((q) => q.inFile).map((q) => q.index), [s.squares]);
-  const active = second !== null ? (inFile[Math.min(inFile.length - 1, second)] ?? null) : null;
+  // Oynatıcıdaki saniye ↔ kare: parçalar 1'er saniyedir; kesik dosyada da zaman damgaları
+  // özgün kaldığı için oynatıcının saniyesi doğrudan kare numarasıdır.
+  const playable = useMemo(() => new Set(s.squares.filter((q) => q.inFile).map((q) => q.index)), [s.squares]);
+  const active = second !== null && playable.has(second) ? second : null;
   const seek = (index: number) => {
-    const at = inFile.indexOf(index);
-    if (at === -1 || !video.current) return;
-    video.current.currentTime = at + 0.05;
-    setSecond(at);
+    if (!playable.has(index) || !video.current) return;
+    video.current.currentTime = index + 0.05;
+    setSecond(index);
   };
 
   const pick = () => fileInput.current?.click();
@@ -165,7 +165,7 @@ function Verify() {
                 <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-black/10">
                   <motion.div
                     className="h-full rounded-full bg-foreground/70"
-                    animate={{ width: `${Math.min(100, ((s.scan.second + 1) / Math.max(1, inFile.length)) * 100)}%` }}
+                    animate={{ width: `${Math.min(100, ((s.scan.second + 1) / Math.max(1, s.squares.length)) * 100)}%` }}
                     transition={{ ease: "linear", duration: 0.3 }}
                   />
                 </div>
@@ -268,7 +268,7 @@ function Verify() {
                 <Stat
                   label="Çekim → mühür"
                   value={s.stats.medianGap === null ? "–" : `${s.stats.medianGap} blok`}
-                  hint={s.stats.medianGap === null ? "kod ekranı gerekli" : `≈ ${(s.stats.medianGap * 0.4).toFixed(1).replace(".", ",")} saniye`}
+                  hint={s.stats.medianGap === null ? "kod ekranı gerekli" : `≈ ${(s.stats.medianGap * SECONDS_PER_BLOCK).toFixed(1).replace(".", ",")} saniye`}
                 />
                 <Stat label="Oturum" value={<span className="font-mono text-base">{s.sessionId ? `${s.sessionId.slice(0, 6)}…${s.sessionId.slice(-4)}` : "–"}</span>} />
               </div>

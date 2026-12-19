@@ -9,6 +9,18 @@ import { verdict, type Tone } from "./verdict";
 
 /** Çekim ile mühür arasında en fazla bu kadar blok olabilir (≈15 sn); fazlası "kod eski". */
 const MAX_GAP_BLOCKS = 40;
+/** Bundan eski kod artık "geç mühür" ile açıklanamaz (≈3 dk): görüntü önceden çekilmiş. */
+const OLD_GAP_BLOCKS = 600;
+/** Ölçülen blok süresi (≈3,1 blok/sn). */
+export const SECONDS_PER_BLOCK = 0.32;
+
+function ago(blocks: number): string {
+  const s = blocks * SECONDS_PER_BLOCK;
+  if (s < 90) return `${Math.round(s)} saniye`;
+  if (s < 5400) return `${Math.round(s / 60)} dakika`;
+  if (s < 172800) return `${Math.round(s / 3600)} saat`;
+  return `${Math.round(s / 86400)} gün`;
+}
 const SESSION_RE = /0x[0-9a-fA-F]{64}/;
 
 export type SquareColor = "ok" | "late" | "bad" | "none" | "pending";
@@ -236,7 +248,7 @@ export async function verifyFile(file: File) {
   }
 }
 
-type QrState = "fresh" | "stale" | "fake";
+type QrState = "fresh" | "stale" | "old" | "fake";
 
 /**
  * Her saniye için karedeki kod ekranını denetler ve kareleri son rengine boyar:
@@ -245,7 +257,8 @@ type QrState = "fresh" | "stale" | "fake";
  *   kırmızı = kesilmiş, değiştirilmiş ya da koddaki hash zincirle tutmuyor
  */
 async function checkQr(url: string, result: MatchResult, late: boolean[], run: number, v: { tone: Tone; text: string }) {
-  const present = result.chunks.filter((c) => c.status === "ok" || c.status === "modified");
+  // Kare zamanı → parça: parçalar 1'er saniyedir ve kesik dosyada da zaman damgaları özgün
+  // kalır; bu yüzden karenin zamanı doğrudan parça numarasını verir.
   const matched = result.chunks.filter((c) => c.status === "ok");
 
   verifier.set({
@@ -262,7 +275,7 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   // Her saniye için okunan ilk kod yeter.
   const firstBySecond = new Map<number, QrSample>();
   for (const s of samples) {
-    const chunk = present[Math.min(present.length - 1, Math.floor(s.time))];
+    const chunk = result.chunks[Math.floor(s.time)];
     if (chunk && chunk.status === "ok" && !firstBySecond.has(chunk.index)) firstBySecond.set(chunk.index, s);
   }
 
@@ -282,6 +295,7 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
     if (hash === undefined) continue;
     const gap = seals[index]!.sealedBlock - Number(s.block);
     if (hash === null || hash.slice(2, 18) !== s.prefix || gap < -6) states.set(index, "fake");
+    else if (gap > OLD_GAP_BLOCKS) states.set(index, "old");
     else if (gap > MAX_GAP_BLOCKS) states.set(index, "stale");
     else {
       states.set(index, "fresh");
@@ -293,6 +307,8 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   let green = 0;
   let yellow = 0;
   let fake = 0;
+  let old = 0;
+  let oldestGap = 0;
   const squares = verifier.get().squares.map((sq): Square => {
     if (sq.color !== "pending" || !sq.seal) return sq;
     const state = states.get(sq.index);
@@ -301,6 +317,12 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
     if (state === "fake") {
       fake++;
       return { ...sq, qrBlock, color: "bad", word: "sahte kod", detail: `Karedeki kod zincirdeki blokla tutmuyor. ${base}` };
+    }
+    if (state === "old") {
+      old++;
+      const gap = sq.seal.sealedBlock - qrBlock!;
+      oldestGap = Math.max(oldestGap, gap);
+      return { ...sq, qrBlock, color: "bad", word: "eski görüntü", detail: `Karedeki kod ${qrBlock}. bloktan: mühürden ${ago(gap)} önce. Bu görüntü önceden çekilmiş. ${base}` };
     }
     if (state === "stale") {
       yellow++;
@@ -323,7 +345,7 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : null;
   const gapText =
     median !== null
-      ? ` Çekim ile mühür arası ortanca ${median} blok (≈${(median * 0.4).toFixed(1).replace(".", ",")} sn), en fazla ${gaps[gaps.length - 1]} blok.`
+      ? ` Çekim ile mühür arası ortanca ${median} blok (≈${(median * SECONDS_PER_BLOCK).toFixed(1).replace(".", ",")} sn), en fazla ${gaps[gaps.length - 1]} blok.`
       : "";
 
   // Eşleştirme hükmü kırmızıysa o kalır; eksik mühür varsa (gri) o bilgi de korunur.
@@ -338,6 +360,9 @@ async function checkQr(url: string, result: MatchResult, late: boolean[], run: n
   if (fake > 0) {
     qr = { tone: "bad", text: `${fake} saniyede karedeki kod zincirdeki blokla tutmuyor. Görüntü sahte bir kod ekranı içeriyor.` };
     final = { tone: "bad", text: v.tone === "bad" ? `${v.text} · ${fake} saniyede sahte kod` : `${fake} saniyede sahte kod ekranı` };
+  } else if (old > 0) {
+    qr = { tone: "bad", text: `${old} saniyede karedeki kod gerçek ama eski: mühürden ${ago(oldestGap)} önceki bloklardan. Görüntü o anda çekilmemiş, önceden çekilip sonradan mühürlenmiş.` };
+    final = { tone: "bad", text: v.tone === "bad" ? `${v.text} · görüntü ${ago(oldestGap)} eski` : `Önceden çekilmiş · kodlar ${ago(oldestGap)} eski` };
   } else if (green === 0) {
     qr = { tone: "late", text: "Karelerde geçerli kod ekranı yok. Parçalar tutuyor, ama ne zaman çekildiği kanıtlanamıyor: önceden çekilmiş bir görüntü de böyle mühürlenebilir." };
     final = combine("late", "Kesilmemiş · ama ne zaman çekildiği kanıtsız", "kod ekranı yok");

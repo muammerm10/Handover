@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Copy, Download, ExternalLink, Scissors, ShieldCheck, Wallet } from "lucide-react";
+import { Copy, Download, ExternalLink, Scissors, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { camera, mon, openCamera, refreshBalance, startRecording, stopRecording } from "@/camera-controller";
 import { explorerTx, sealRegistryAddress } from "@/chain";
@@ -126,6 +126,22 @@ function Camera() {
 
       <div className="flex-1" />
 
+      {/* gözden kaçmaması gereken durum: bakiye bitiyor, mühür gönderilemedi */}
+      <AnimatePresence>
+        {s.warning && (
+          <motion.p
+            role="alert"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="relative z-10 mx-4 mb-3 flex items-start gap-2 rounded-2xl bg-red-600 px-4 py-3 text-sm font-medium text-white"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            {s.warning}
+          </motion.p>
+        )}
+      </AnimatePresence>
+
       {/* alt panel */}
       <div className="relative z-10 rounded-t-3xl bg-zinc-950/92 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
         <div className="flex items-end justify-between gap-4">
@@ -136,7 +152,7 @@ function Camera() {
             </p>
             <p className="tnum mt-1.5 font-mono text-xs text-muted-foreground">
               {s.dots.length === 0
-                ? "her saniye zincire mühürlenir"
+                ? s.capacity !== null ? `bakiye ≈ ${s.capacity} saniyelik çekime yeter` : "her saniye zincire mühürlenir"
                 : `zincirde ${onChain}/${s.dots.length} · ${mon(s.spent)} MON${s.failed ? ` · ${s.failed} gönderilemedi` : ""}`}
             </p>
           </div>

@@ -2,11 +2,15 @@
 import { encodeFunctionData, formatEther, toHex, type Hex } from "viem";
 import { chain, httpClient, publicClient, sealRegistryAbi, sealRegistryAddress } from "./chain";
 import { createStore } from "./lib/store";
-import { fingerprint, hash20 } from "./match";
+import { collectHead, fingerprint, hash20 } from "./match";
 import { sealAccount } from "./wallet";
 
 const CHUNK_MS = 1000;
 const MAX_RETRIES = 10;
+/** Çekime başlamak için en az bu kadar mühürlük bakiye gerekir. */
+const MIN_SEALS = 20;
+/** Kayıt sırasında bu kadar mühürlük bakiye kalınca uyarılır. */
+const LOW_SEALS = 10;
 
 export type SealDot = "sent" | "onchain";
 
@@ -22,6 +26,10 @@ export interface CameraState {
   /** Her parça için: gönderildi mi, zincire düştü mü. */
   dots: SealDot[];
   failed: number;
+  /** Bakiyenin yettiği yaklaşık mühür (saniye) sayısı; ücret bilinmeden önce null. */
+  capacity: number | null;
+  /** Kayıt sırasında gözden kaçmaması gereken durum: bakiye bitiyor, mühür gönderilemedi. */
+  warning: string | null;
   lastTx: Hex | null;
   video: { url: string; name: string } | null;
   cutVideo: { url: string; name: string } | null;
@@ -40,6 +48,8 @@ export const camera = createStore<CameraState>({
   seconds: 0,
   dots: [],
   failed: 0,
+  capacity: null,
+  warning: null,
   lastTx: null,
   video: null,
   cutVideo: null,
@@ -63,6 +73,11 @@ let pollTimer: number | undefined;
 let clockTimer: number | undefined;
 let limitTuned = false;
 let sessionId: Hex = "0x";
+let head: Uint8Array = new Uint8Array(0);
+let tagged = false;
+
+/** Bir mührün yaklaşık ücreti: Monad'da ücret gas limitinden kesilir. */
+const sealCost = () => gasLimit * (maxFeePerGas / 2n);
 
 publicClient.watchBlockNumber({
   emitMissed: false,
@@ -73,7 +88,14 @@ publicClient.watchBlockNumber({
 export async function refreshBalance() {
   try {
     const balance = await httpClient.getBalance({ address: account.address });
-    camera.set({ balance, spent: startBalance > balance ? startBalance - balance : 0n });
+    const cost = sealCost();
+    const capacity = cost > 0n ? Number(balance / cost) : null;
+    const s = camera.get();
+    let warning = s.warning;
+    if (s.phase === "recording" && capacity !== null && capacity < LOW_SEALS && !s.failed) {
+      warning = `Bakiye bitiyor: yaklaşık ${capacity} mühür kaldı. Kaydı bitirin.`;
+    }
+    camera.set({ balance, capacity, warning, spent: startBalance > balance ? startBalance - balance : 0n });
   } catch {
     /* sonraki turda yeniden denenir */
   }
@@ -124,7 +146,8 @@ async function send(raw: Hex, attempt = 0): Promise<void> {
     const msg = String((e as Error)?.message ?? e).toLowerCase();
     if (msg.includes("already known") || msg.includes("nonce too low") || msg.includes("already exists")) return;
     if (attempt >= MAX_RETRIES) {
-      camera.set({ failed: camera.get().failed + 1 });
+      const failed = camera.get().failed + 1;
+      camera.set({ failed, warning: `${failed} mühür zincire gönderilemedi (ağ ya da bakiye). Bu saniyeler doğrulamada gri görünür.` });
       return;
     }
     await new Promise((r) => setTimeout(r, 400 + attempt * 300));
@@ -132,19 +155,29 @@ async function send(raw: Hex, attempt = 0): Promise<void> {
   }
 }
 
+type Fees = { chainId: number; type: "eip1559"; to: Hex; maxFeePerGas: bigint; maxPriorityFeePerGas: bigint };
+
+async function sendTag(fees: Fees) {
+  tagged = true;
+  const data = encodeFunctionData({
+    abi: sealRegistryAbi,
+    functionName: "tag",
+    args: [sessionId, (await fingerprint(head)) as Hex],
+  });
+  void send(await account.signTransaction({ ...fees, data, nonce: nonce++, gas: tagGasLimit }));
+}
+
 async function sealChunk(blob: Blob, index: number) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const chunkHash = (await hash20(bytes)) as Hex;
-  const fees = { chainId: chain.id, type: "eip1559", to: sealRegistryAddress!, maxFeePerGas, maxPriorityFeePerGas } as const;
+  const fees: Fees = { chainId: chain.id, type: "eip1559", to: sealRegistryAddress!, maxFeePerGas, maxPriorityFeePerGas };
 
-  // İlk parçayla birlikte dosyanın parmak izini yaz: doğrulayıcı oturumu dosyadan bulur.
-  if (index === 0) {
-    const tagData = encodeFunctionData({
-      abi: sealRegistryAbi,
-      functionName: "tag",
-      args: [sessionId, (await fingerprint(bytes)) as Hex],
-    });
-    void send(await account.signTransaction({ ...fees, data: tagData, nonce: nonce++, gas: tagGasLimit }));
+  // Kaydın ilk 1024 baytı birikince dosyanın parmak izini yaz: doğrulayıcı oturumu dosyadan
+  // bulur. İlk parça tek başına kısa olabilir (mp4 başlığı), bu yüzden parçalar biriktirilir.
+  if (!tagged) {
+    const collected = collectHead(head, bytes);
+    head = collected.head;
+    if (collected.full) await sendTag(fees);
   }
 
   const data = encodeFunctionData({
@@ -214,8 +247,9 @@ export async function startRecording() {
     maxFeePerGas = (fees.maxFeePerGas ?? 0n) * 2n;
     startBalance = bal;
     if (seenBlock === 0n) seenBlock = await httpClient.getBlockNumber();
-    if (bal < gasLimit * maxFeePerGas * 5n) {
-      return fail(`Mühür cüzdanında yeterli MON yok (${mon(bal)} MON). Cüzdan adresine MON gönderin.`);
+    const needed = sealCost() * BigInt(MIN_SEALS);
+    if (bal < needed) {
+      return fail(`Mühür cüzdanında yeterli MON yok: ${mon(bal)} MON var, en az ${mon(needed)} MON (${MIN_SEALS} saniyelik çekim) gerekli. Cüzdan adresine MON gönderin.`);
     }
   } catch (e) {
     return fail(`Zincire bağlanılamadı: ${(e as Error).message.split("\n")[0]}`);
@@ -225,7 +259,9 @@ export async function startRecording() {
   chunks = [];
   queue = Promise.resolve();
   limitTuned = false;
-  camera.set({ sessionId, seconds: 0, dots: [], failed: 0, lastTx: null, video: null, cutVideo: null, spent: 0n, balance: startBalance });
+  head = new Uint8Array(0);
+  tagged = false;
+  camera.set({ sessionId, seconds: 0, dots: [], failed: 0, warning: null, lastTx: null, video: null, cutVideo: null, spent: 0n, balance: startBalance });
 
   // iPhone/iPad webm kaydedebilir ama kendi oynatıcısı webm açamaz; orada mp4 tercih edilir.
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
@@ -261,6 +297,10 @@ export function stopRecording() {
 async function finish() {
   clearInterval(clockTimer);
   await queue;
+  // Kayıt 1024 bayttan kısa kaldıysa parmak izi elde olanla yazılır (doğrulayıcı da dosyanın tamamını alır).
+  if (!tagged && head.length > 0) {
+    await sendTag({ chainId: chain.id, type: "eip1559", to: sealRegistryAddress!, maxFeePerGas, maxPriorityFeePerGas });
+  }
 
   const type = recorder?.mimeType || "video/webm";
   const ext = type.includes("mp4") ? "mp4" : "webm";

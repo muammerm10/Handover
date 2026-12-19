@@ -52,6 +52,20 @@ export function fingerprint(file: Uint8Array): Promise<string> {
   return hash20(file.subarray(0, Math.min(FINGERPRINT_BYTES, file.length)));
 }
 
+/**
+ * Kamera tarafı: parçalar geldikçe kaydın ilk FINGERPRINT_BYTES baytını biriktirir.
+ * İlk parça çok kısa olabilir (mp4'te yalnızca başlık bölümü); parmak izi tek parçadan
+ * alınırsa doğrulayıcının dosyadan hesapladığıyla tutmaz. `full` true olunca parmak izi alınır.
+ */
+export function collectHead(head: Uint8Array, chunk: Uint8Array): { head: Uint8Array; full: boolean } {
+  const take = Math.min(FINGERPRINT_BYTES - head.length, chunk.length);
+  if (take <= 0) return { head, full: true };
+  const next = new Uint8Array(head.length + take);
+  next.set(head);
+  next.set(chunk.subarray(0, take), head.length);
+  return { head: next, full: next.length >= FINGERPRINT_BYTES };
+}
+
 export async function matchChunks(file: Uint8Array, seals: (Seal | null)[]): Promise<MatchResult> {
   const n = seals.length;
   const chunks: ChunkResult[] = new Array(n);

@@ -50,9 +50,9 @@ Monad'da ücret kullanılan gas'tan değil gas limitinden kesilir. Kamera bu yü
 | Renk | Anlamı |
 |---|---|
 | Yeşil | Parça tutuyor **ve** o saniyede kod ekranı görünüyor, koddaki hash zincirle tutuyor: o anda çekildi |
-| Sarı | Parça tutuyor ama o saniye kanıtsız: karede kod ekranı yok, kod eski ya da mühür geç girmiş |
-| Kırmızı | Parça kesilmiş, değiştirilmiş ya da karedeki kod zincirdeki blokla tutmuyor |
-| Gri | Mühür zincire hiç düşmemiş (video kesilmiş demek değildir) |
+| Sarı | Parça tutuyor ama o saniye kanıtsız: karede kod ekranı yok, kod biraz eski (40 bloktan fazla) ya da mühür geç girmiş |
+| Kırmızı | Parça kesilmiş, değiştirilmiş; karedeki kod zincirdeki blokla tutmuyor; ya da kod çok eski (600 bloktan fazla): görüntü önceden çekilmiş |
+| Gri | Mühür zincire hiç düşmemiş: o saniye doğrulanamaz (kesilmiş de olabilir, duruyor da olabilir) |
 
 ## Bilinen sınırlar
 
@@ -60,6 +60,13 @@ Monad'da ücret kullanılan gas'tan değil gas limitinden kesilir. Kamera bu yü
 - Gerçek zamanlı üretilen sahte görüntüye karşı korumaz.
 - WhatsApp gibi uygulamalar videoyu yeniden kodlar; doğrulama için video **dosya olarak** gönderilmelidir.
 - Mühür cüzdanı tarayıcıda üretilen geçici bir anahtardır ve yalnızca o cihazda durur.
+- Mührü zincire düşmeyen saniye için hüküm verilemez; doğrulayıcı o saniyeye "kesilmemiş" demez.
+- Oturumun sahibi, o oturum numarasıyla ilk işlemi gönderen adrestir. Bekleyen işlemleri gören biri oturum numarasını önden kullanırsa kameranın mühürleri reddedilir (çekim engellenir, sahte kanıt üretilemez).
+- Çekim ortasında ağ uzun süre koparsa o saniyelerin mührü düşer; kamera bunu kırmızı bir uyarıyla bildirir.
+
+## Arayüz
+
+React, Tailwind CSS, [shadcn/ui](https://ui.shadcn.com) ve [Motion](https://motion.dev). Mühürleme ve doğrulama mantığı arayüzden ayrıdır (`camera-controller.ts`, `verify-controller.ts`); React yalnızca durumu çizer. Kod ekranındaki QR'ın üzerinde bilerek hiçbir animasyon yoktur.
 
 ## Çalıştırma
 
@@ -67,7 +74,7 @@ Monad'da ücret kullanılan gas'tan değil gas limitinden kesilir. Kamera bu yü
 cd web
 npm install
 npm run dev      # https://localhost:5173 (telefonda kamera yalnızca HTTPS'te açılır)
-npm test         # eşleştirme, hüküm ve QR biçimi testleri
+npm test         # 36 test: eşleştirme, hüküm, parmak izi, QR biçimi, QA senaryoları
 
 cd ../contracts
 forge test --gas-report
@@ -75,11 +82,15 @@ forge test --gas-report
 
 ## Klasörler
 
-```
-contracts/   Foundry projesi: SealRegistry, testler, deploy betiği
-web/         Vite sitesi: screen, camera, verify
-  src/match.ts     parça eşleştirme (saf fonksiyon)
-  src/verdict.ts   tek cümlelik hüküm
-  src/qrscan.ts    videodan QR okuma
-  src/chain.ts     viem istemcisi, kontrat adresi, ABI
-```
+```ncontracts/   Foundry projesi: SealRegistry, 11 test, deploy betiği
+web/         Vite sitesi: index, screen, camera, verify
+  src/match.ts               parça eşleştirme ve dosya parmak izi (saf fonksiyonlar)
+  src/verdict.ts             tek cümlelik hüküm
+  src/qrscan.ts              videodan QR okuma
+  src/chain.ts               viem istemcisi, kontrat adresi, ABI
+  src/camera-controller.ts   kayıt, mühürleme, zincir takibi
+  src/verify-controller.ts   oturum bulma, eşleştirme, kod ekranı denetimi
+  src/pages/                 React sayfaları
+  src/components/            zaman çizgisi, kabuk, shadcn/ui bileşenleri
+  src/qa.test.ts             QA senaryoları
+```n

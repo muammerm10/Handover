@@ -35,7 +35,13 @@ export function verdict(result: MatchResult, late: boolean[]): Verdict {
     return { tone: "bad", text: `${first + 1}. saniyede ${cut} sn kesilmiş${extra}` };
   }
   if (extra) return { tone: "bad", text: `${ok}/${n} parça tuttu${extra}` };
-  if (missing > 0) return { tone: "none", text: `Kesilmemiş · ${ok}/${n} parça tuttu · ${missing} mühür zincire düşmemiş` };
+  if (missing > 0) {
+    // Mührü olmayan saniyenin boyu bilinmez: o saniye dosyada duruyor mu, kesilmiş mi ayırt
+    // edilemez. Bu yüzden "kesilmemiş" denmez; yalnızca tutan parçalar için konuşulur.
+    const first = chunks.findIndex((c) => c.status === "missing");
+    const which = missing === 1 ? `${first + 1}. saniyenin mührü yok, o saniye doğrulanamıyor` : `${missing} saniyenin mührü yok, o saniyeler doğrulanamıyor`;
+    return { tone: "none", text: `${ok}/${n} parça tuttu · ${which}` };
+  }
   if (lateCount > 0) return { tone: "late", text: `Kesintisiz · ${ok}/${n} parça tuttu · ${lateCount} geç mühür` };
   return { tone: "ok", text: `Kesintisiz · ${ok}/${n} parça tuttu` };
 }
