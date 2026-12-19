@@ -82,6 +82,31 @@ contract SealRegistryTest is Test {
         _seal(0);
     }
 
+    function test_TagFindsSessionByFingerprint() public {
+        bytes20 fp = bytes20(keccak256("ilk 1024 bayt"));
+        vm.prank(camera);
+        registry.tag(SESSION, fp);
+        assertEq(registry.sessionOf(fp), SESSION);
+        assertEq(registry.ownerOf(SESSION), camera);
+        _seal(0); // etiketten sonra aynı sahip mühürleyebilir
+    }
+
+    function test_FingerprintCannotBeRetagged() public {
+        bytes20 fp = bytes20(keccak256("ilk 1024 bayt"));
+        vm.prank(camera);
+        registry.tag(SESSION, fp);
+        vm.prank(stranger);
+        vm.expectRevert(SealRegistry.FingerprintTaken.selector);
+        registry.tag(keccak256("baska oturum"), fp);
+    }
+
+    function test_StrangerCannotTagSession() public {
+        _seal(0);
+        vm.prank(stranger);
+        vm.expectRevert(SealRegistry.NotOwner.selector);
+        registry.tag(SESSION, bytes20(uint160(7)));
+    }
+
     /// Gas ölçümü: `forge test --gas-report` ilk mühür ile sonraki mührü ayrı gösterir.
     function test_Gas_FirstThenNext() public {
         _seal(0);

@@ -26,11 +26,36 @@ contract SealRegistry {
     mapping(bytes32 sessionId => Session) public sessions;
     mapping(bytes32 sessionId => mapping(uint32 index => Seal)) private _seals;
 
+    /// @notice Dosyanın parmak izinden (ilk 1024 baytın sha256'sının ilk 20 baytı) oturuma.
+    ///         Doğrulayıcı böylece yalnızca video dosyasıyla, dosya adına bakmadan oturumu bulur.
+    mapping(bytes20 fingerprint => bytes32 sessionId) public sessionOf;
+
     event Sealed(bytes32 indexed sessionId, uint32 index, bytes20 chunkHash, uint32 sealedBlock);
+    event Tagged(bytes20 indexed fingerprint, bytes32 indexed sessionId);
 
     error NotOwner();
     error AlreadySealed();
     error IndexTooHigh();
+    error FingerprintTaken();
+
+    /// @dev İlk çağıran oturumun sahibi olur; sonrakilerde yalnızca sahibi yazabilir.
+    function _claim(bytes32 sessionId) private returns (Session storage session) {
+        session = sessions[sessionId];
+        address owner = session.owner;
+        if (owner == address(0)) {
+            session.owner = msg.sender;
+        } else if (owner != msg.sender) {
+            revert NotOwner();
+        }
+    }
+
+    /// @notice Oturumu dosyanın parmak iziyle etiketler. Bir parmak izi yalnızca bir kez yazılır.
+    function tag(bytes32 sessionId, bytes20 fingerprint) external {
+        _claim(sessionId);
+        if (sessionOf[fingerprint] != bytes32(0)) revert FingerprintTaken();
+        sessionOf[fingerprint] = sessionId;
+        emit Tagged(fingerprint, sessionId);
+    }
 
     /// @notice Parça mührünü `index` yuvasına yazar.
     /// @dev İlk mühür oturumun sahibini belirler. Sıra şartı yoktur: düşen bir mühür
@@ -39,13 +64,7 @@ contract SealRegistry {
     function seal(bytes32 sessionId, uint32 index, bytes20 chunkHash, uint32 length, uint32 seenBlock) external {
         if (index >= MAX_SEALS) revert IndexTooHigh();
 
-        Session storage session = sessions[sessionId];
-        address owner = session.owner;
-        if (owner == address(0)) {
-            session.owner = msg.sender;
-        } else if (owner != msg.sender) {
-            revert NotOwner();
-        }
+        Session storage session = _claim(sessionId);
 
         Seal storage slot = _seals[sessionId][index];
         if (slot.sealedBlock != 0) revert AlreadySealed();
