@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
 import { ArrowLeft } from "lucide-react";
 import { httpClient, publicClient } from "@/chain";
@@ -105,7 +104,6 @@ function Screen() {
     };
   }, []);
 
-  const digits = (block ? block.number.toLocaleString(locale) : "–").split("");
   const beat = block ? Number(block.number % 12n) : -1;
 
   return (
@@ -133,7 +131,7 @@ function Screen() {
       </div>
 
       <div className="flex flex-col items-center gap-[1.6vmin]">
-        <p className="flex items-center gap-2 font-mono text-[2.4vmin] uppercase tracking-[0.25em] text-muted-foreground">
+        <p className="flex items-center gap-2 font-mono text-[2.4vmin] uppercase tracking-[0.25em] text-muted-foreground [@media(max-height:520px)]:hidden">
           <span className="h-px w-8 bg-border" /> {L("canlı kod", "live code")} <span className="h-px w-8 bg-border" />
         </p>
 
@@ -147,13 +145,13 @@ function Screen() {
           ))}
           <canvas
             ref={canvas}
-            className="aspect-square !h-auto !w-[min(88vw,58dvh)] [@media(max-height:520px)]:!w-[62dvh] [image-rendering:pixelated]"
+            className="aspect-square !h-auto !w-[min(88vw,58dvh,calc(78dvh-230px))] [@media(max-height:520px)]:!w-[calc(100dvh-104px)] [image-rendering:pixelated]"
             aria-label={L("Blok numarası ve hash'ini taşıyan QR kod", "QR code carrying the block number and hash")}
           />
         </div>
 
         {/* blok nabzı: her yeni blokta bir sonraki çubuk yanar, izi arkasından söner */}
-        <div className="flex gap-1.5" aria-hidden>
+        <div className="flex gap-1.5 [@media(max-height:520px)]:hidden" aria-hidden>
           {Array.from({ length: 12 }, (_, i) => {
             const age = beat === -1 ? 99 : (beat - i + 12) % 12;
             return (
