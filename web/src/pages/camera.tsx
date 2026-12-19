@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Copy, Download, ExternalLink, Scissors, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, Scissors, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { camera, mon, openCamera, refreshBalance, startRecording, stopRecording } from "@/camera-controller";
 import { explorerTx, sealRegistryAddress } from "@/chain";
 import { Wordmark } from "@/components/shell";
+import { WalletPanel } from "@/components/wallet-panel";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { mount } from "@/lib/mount";
@@ -50,10 +51,6 @@ function Camera() {
   const recent = s.dots.slice(-36);
   const offset = s.dots.length - recent.length;
 
-  const copy = () => {
-    void navigator.clipboard?.writeText(s.address);
-    toast.success("Adres kopyalandı");
-  };
 
   return (
     <div className="dark fixed inset-0 flex flex-col bg-black text-foreground">
@@ -81,7 +78,10 @@ function Camera() {
               <span className="tnum font-mono text-sm font-medium">REC {clock(s.seconds)}</span>
             </>
           ) : (
-            <Wordmark className="text-sm" />
+            <a href="./index.html" aria-label="Ana sayfaya dön" className="-my-1.5 -ml-3 flex items-center gap-2 rounded-full py-1.5 pl-3 pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <ArrowLeft className="size-4" />
+              <Wordmark asText className="text-sm" />
+            </a>
           )}
         </div>
 
@@ -97,28 +97,13 @@ function Camera() {
               <DrawerHeader className="px-0 text-left">
                 <DrawerTitle>Mühür cüzdanı</DrawerTitle>
                 <DrawerDescription>
-                  Bu tarayıcıda üretilen geçici bir anahtar. Her mühürde onay sormadan imzalar; yalnızca bu cihazda durur.
-                  Çekim için bu adrese MON gönderin.
+                  Bu tarayıcıda üretilen geçici bir anahtar: her saniyeyi onay sormadan mühürler ve yalnızca bu cihazda
+                  durur. Çekim için içinde biraz MON olmalı.
                 </DrawerDescription>
               </DrawerHeader>
-              <button
-                onClick={copy}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border bg-card p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span className="break-all font-mono text-xs">{s.address}</span>
-                <Copy className="size-4 shrink-0 text-muted-foreground" />
-              </button>
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div className="rounded-xl border bg-card p-4">
-                  <dt className="text-xs text-muted-foreground">Bakiye</dt>
-                  <dd className="tnum mt-1 text-xl font-semibold">{s.balance === null ? "…" : mon(s.balance)} MON</dd>
-                </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <dt className="text-xs text-muted-foreground">Bu çekimde harcanan</dt>
-                  <dd className="tnum mt-1 text-xl font-semibold">{mon(s.spent)} MON</dd>
-                </div>
-              </dl>
-              {s.sessionId && <p className="mt-4 break-all font-mono text-[11px] text-muted-foreground">oturum {s.sessionId}</p>}
+              <div className="max-h-[62dvh] overflow-y-auto pb-1">
+                <WalletPanel />
+              </div>
             </div>
           </DrawerContent>
         </Drawer>

@@ -14,10 +14,10 @@ import type { Tone } from "@/verdict";
 import { follow, reset, SECONDS_PER_BLOCK, startLive, verifier, verifyFile } from "@/verify-controller";
 
 const tones: Record<Tone, { box: string; icon: ReactNode; bar: string }> = {
-  ok: { box: "border-emerald-600/30 bg-emerald-50 text-emerald-950", bar: "bg-emerald-600", icon: <CircleCheck className="size-full" /> },
-  late: { box: "border-amber-500/40 bg-amber-50 text-amber-950", bar: "bg-amber-400", icon: <CircleAlert className="size-full" /> },
-  bad: { box: "border-red-600/30 bg-red-50 text-red-950", bar: "bg-red-600", icon: <CircleX className="size-full" /> },
-  none: { box: "border-border bg-card text-foreground", bar: "bg-zinc-300", icon: <CircleDashed className="size-full" /> },
+  ok: { box: "border-emerald-600/30 bg-emerald-50 text-emerald-950 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-50", bar: "bg-emerald-600", icon: <CircleCheck className="size-full" /> },
+  late: { box: "border-amber-500/40 bg-amber-50 text-amber-950 dark:border-amber-400/40 dark:bg-amber-950/40 dark:text-amber-50", bar: "bg-amber-400", icon: <CircleAlert className="size-full" /> },
+  bad: { box: "border-red-600/30 bg-red-50 text-red-950 dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-50", bar: "bg-red-600", icon: <CircleX className="size-full" /> },
+  none: { box: "border-border bg-card text-foreground", bar: "bg-zinc-300 dark:bg-zinc-600", icon: <CircleDashed className="size-full" /> },
 };
 
 function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
@@ -162,7 +162,7 @@ function Verify() {
           <AnimatePresence>
             {s.phase === "scanning" && s.scan && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
-                <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-black/10">
+                <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
                   <motion.div
                     className="h-full rounded-full bg-foreground/70"
                     animate={{ width: `${Math.min(100, ((s.scan.second + 1) / Math.max(1, s.squares.length)) * 100)}%` }}

@@ -15,8 +15,8 @@ const colors: Record<CellColor, string> = {
   ok: "bg-emerald-600 text-white",
   late: "bg-amber-400 text-amber-950",
   bad: "bg-red-600 text-white",
-  none: "bg-zinc-300 text-zinc-700",
-  pending: "bg-emerald-600/30 text-emerald-950",
+  none: "bg-zinc-300 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200",
+  pending: "bg-emerald-600/30 text-emerald-950 dark:text-emerald-100",
 };
 
 /**

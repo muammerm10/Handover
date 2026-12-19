@@ -52,7 +52,7 @@ function Demo() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className={cn("flex items-center gap-2.5 text-xl font-semibold tracking-tight", cut ? "text-red-700" : "text-emerald-700")}
+              className={cn("flex items-center gap-2.5 text-xl font-semibold tracking-tight", cut ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400")}
             >
               {cut ? <CircleX className="size-7" /> : <CircleCheck className="size-7" />}
               {cut ? "10. saniyede 1 sn kesilmiş" : "Kesintisiz · o anda çekildi"}

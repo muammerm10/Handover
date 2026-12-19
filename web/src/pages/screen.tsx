@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
+import { ArrowLeft } from "lucide-react";
 import { httpClient, publicClient } from "@/chain";
 import { Wordmark } from "@/components/shell";
 import { mount } from "@/lib/mount";
@@ -98,7 +99,10 @@ function Screen() {
   return (
     <div className="dot-grid flex h-dvh flex-col items-center justify-between overflow-hidden bg-neutral-100 px-4 py-4 text-neutral-950">
       <div className="flex w-full max-w-xl items-center justify-between">
-        <Wordmark />
+        <a href="./index.html" aria-label="Ana sayfaya dön" className="flex items-center gap-2 rounded-full border bg-white py-1 pl-2 pr-3 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <ArrowLeft className="size-4" />
+          <Wordmark asText className="text-sm" />
+        </a>
         <span className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 font-mono text-xs text-neutral-600">
           <span className="relative flex size-2">
             <span className={cn("absolute inline-flex size-full rounded-full opacity-60", live ? "animate-ping bg-brand" : "bg-red-500")} />

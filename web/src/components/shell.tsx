@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Moon, Sun } from "lucide-react";
 import { chain, sealRegistryAddress } from "@/chain";
+import { setTheme, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -12,15 +13,33 @@ const links = [
 export const REPO_URL = "https://github.com/muammerm10/Handover";
 
 /** Sözcük işareti: yan yana iki kare, biri dolu biri çerçeve; "mühürlenen parça". */
-export function Wordmark({ className }: { className?: string }) {
-  return (
-    <a href="./index.html" className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
+export function Wordmark({ className, asText }: { className?: string; asText?: boolean }) {
+  const inner = (
+    <>
       <span className="flex gap-[3px]" aria-hidden>
         <span className="size-3 rounded-[3px] bg-foreground" />
         <span className="size-3 rounded-[3px] border-2 border-foreground" />
       </span>
       Handover
-    </a>
+    </>
+  );
+  const cls = cn("inline-flex items-center gap-2 font-semibold tracking-tight", className);
+  // asText: zaten bir bağlantının içindeyken (iç içe <a> olmasın).
+  return asText ? <span className={cls}>{inner}</span> : <a href="./index.html" className={cls}>{inner}</a>;
+}
+
+function ThemeToggle() {
+  const theme = useTheme();
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(next)}
+      aria-label={next === "dark" ? "Koyu temaya geç" : "Açık temaya geç"}
+      className="ml-1 rounded-md p-2 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+    </button>
   );
 }
 
@@ -54,6 +73,7 @@ export function Shell({ children, current, wide }: { children: ReactNode; curren
             >
               GitHub <ArrowUpRight className="size-3.5" />
             </a>
+            <ThemeToggle />
           </nav>
         </div>
       </header>
