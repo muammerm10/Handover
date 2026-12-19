@@ -83,6 +83,8 @@ On Monad the fee is charged on the gas limit, not on gas used. The camera theref
 - The owner of a session is whoever sends the first transaction with that session id. Someone watching pending transactions could front-run the id and make the camera's seals revert (the recording is blocked; no false proof can be produced).
 - If the network drops for long during a recording, the seals for those seconds are lost; the camera shows a red warning.
 - There is no counter-signature from the other party yet: a recording is sealed by one device.
+- The code screen shows the newest (proposed) block. If that block does not become canonical, the hash in that frame will not match the chain. A single such second among verified ones is treated as unread rather than fake.
+- Frames are mapped to seconds by assuming one-second chunks. In a cut file the code-screen check can land one second off; the cut itself is detected from the bytes and is exact.
 
 ## After the hackathon
 
