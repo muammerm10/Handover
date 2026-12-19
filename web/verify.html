@@ -7,9 +7,36 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <main class="home">
-      <h1>Doğrula</h1>
-      <p class="muted">Yapım aşamasında.</p>
+    <main class="verify">
+      <header>
+        <h1><a href="./index.html">Handover</a></h1>
+        <div class="inputs">
+          <input id="sessionInput" type="text" placeholder="oturum numarası (0x…)" spellcheck="false" />
+          <label class="btn primary">
+            Video seç
+            <input id="file" type="file" accept="video/*,.webm,.mp4" hidden />
+          </label>
+        </div>
+      </header>
+
+      <section class="frame">
+        <p id="bar" class="bar mono">verify · canlı görünüm</p>
+        <div id="panel" class="panel">
+          <p id="pill" class="pill">Çekim bekleniyor</p>
+          <p id="title" class="title">Video dosyasını buraya bırakın</p>
+          <p id="sub" class="sub">Dosya adındaki oturum numarası okunur. Dosya yoksa mühürler zincire düştükçe burada belirir.</p>
+          <div id="grid" class="grid"></div>
+          <p id="qrline" class="qrline" hidden></p>
+          <video id="player" class="player" controls playsinline hidden></video>
+          <div class="legend">
+            <p><b class="ok">■ Yeşil</b> tutuyor</p>
+            <p><b class="bad">■ Kırmızı</b> kesilmiş ya da değiştirilmiş</p>
+            <p><b class="late">■ Sarı</b> geç mühür</p>
+            <p><b class="none">■ Gri</b> mühür eksik</p>
+          </div>
+        </div>
+      </section>
     </main>
+    <script type="module" src="./src/verify.ts"></script>
   </body>
 </html>
