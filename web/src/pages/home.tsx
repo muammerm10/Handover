@@ -160,12 +160,12 @@ function Home() {
             className="mt-8 flex flex-wrap gap-3"
           >
             <Button asChild size="lg" variant="secondary" className="h-12 px-6 text-base">
-              <a href="#demo">
-                {L("Demoyu aç", "Open demo")} <ArrowRight />
+              <a href="./camera.html">
+                {L("Çekime başla", "Start recording")} <ArrowRight />
               </a>
             </Button>
             <Button asChild size="lg" className="h-12 px-6 text-base">
-              <a href="./camera.html">{L("Çekime başla", "Start recording")}</a>
+              <a href="./screen.html">{L("Kod ekranını aç", "Open code screen")}</a>
             </Button>
             <Button asChild size="lg" variant="outline" className="h-12 px-6 text-base">
               <a href="./verify.html">{L("Bir videoyu doğrula", "Verify a video")}</a>
@@ -314,40 +314,6 @@ function Home() {
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{n.text}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* ---- demo ---- */}
-      <section id="demo" className="pb-16 sm:pb-20">
-        <SectionTitle
-          n={L("03 / demo", "03 / demo")}
-          title={L("Videoyu kurcalayın, yakalanın.", "Tamper with the video. Get caught.")}
-          lead={L(
-            "Telefon ve MON gerekmeden deneyin: bir saniyeyi kesin, bir baytı değiştirin ya da kamerayı kod ekranından çevirin. Hüküm anında değişir.",
-            "Try it with no phone and no MON: cut a second, flip a byte or look away from the code screen. The verdict changes instantly.",
-          )}
-        />
-        <motion.div {...reveal}>
-          <Playground />
-        </motion.div>
-        <div className="panel mt-5 flex flex-wrap items-center justify-between gap-4 bg-tape p-6 text-ink">
-          <div>
-            <p className="font-display text-2xl font-extrabold">{L("Sıra gerçeğinde.", "Now the real thing.")}</p>
-            <p className="mt-1 max-w-xl text-sm leading-relaxed">
-              {L(
-                "İki telefon yeter: birinde kod ekranı, diğerinde kamera. 20 saniye çekin, dosyayı doğrulayıcıya bırakın.",
-                "Two phones are enough: the code screen on one, the camera on the other. Record 20 seconds and drop the file into the verifier.",
-              )}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild size="lg" className="!border-ink bg-ink text-[oklch(0.975_0.015_85)] hover:bg-ink/90">
-              <a href="./camera.html">{L("Kamerayı aç", "Open camera")}</a>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="!border-ink bg-white text-ink hover:bg-white/90">
-              <a href="./screen.html">{L("Kod ekranını aç", "Open code screen")}</a>
-            </Button>
-          </div>
         </div>
       </section>
 

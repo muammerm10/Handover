@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils";
 
 export const REPO_URL = "https://github.com/muammerm10/Handover";
 
-const links = [
+const links: { href: string; label: string; wide?: boolean; short?: string }[] = [
   { href: "./index.html#nasil", label: L("Nasıl çalışır", "How it works"), wide: true },
   { href: "./index.html#neden", label: L("Neden Monad", "Why Monad"), wide: true },
+  { href: "./screen.html", label: L("Kod ekranı", "Code screen"), short: "QR" },
   { href: "./camera.html", label: L("Kamera", "Camera") },
   { href: "./verify.html", label: L("Doğrula", "Verify") },
 ];
@@ -80,12 +81,19 @@ export function Shell({ children, current, wide }: { children: ReactNode; curren
                 href={l.href}
                 aria-current={current === l.href ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                  "whitespace-nowrap rounded-md px-2 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:px-2.5",
                   l.wide && "max-lg:hidden",
                   current === l.href && "bg-accent text-foreground",
                 )}
               >
-                {l.label}
+                {l.short ? (
+                  <>
+                    <span className="sm:hidden">{l.short}</span>
+                    <span className="max-sm:hidden">{l.label}</span>
+                  </>
+                ) : (
+                  l.label
+                )}
               </a>
             ))}
             <a
@@ -100,10 +108,10 @@ export function Shell({ children, current, wide }: { children: ReactNode; curren
             <ThemeToggle />
             <ConnectButton className="ml-1 max-xl:hidden" />
             <a
-              href="./index.html#demo"
+              href="./camera.html"
               className="hard-sm ml-2 inline-flex h-9 items-center rounded-md border-2 border-ink bg-tape px-3.5 text-sm font-bold text-ink outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring active:translate-x-[2px] active:translate-y-[2px] active:shadow-none max-sm:hidden"
             >
-              {L("Demoyu aç", "Open demo")}
+              {L("Çekime başla", "Start recording")}
             </a>
           </nav>
         </div>
