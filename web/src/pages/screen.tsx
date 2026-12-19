@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
 import { httpClient, publicClient } from "@/chain";
 import { Wordmark } from "@/components/shell";
 import { mount } from "@/lib/mount";
+import { cn } from "@/lib/utils";
 import { formatPayload } from "@/qrscan";
 
 /**
@@ -90,24 +92,71 @@ function Screen() {
     };
   }, []);
 
+  const digits = (block ? block.number.toLocaleString("tr-TR") : "–").split("");
+  const live = !status.startsWith("bağlan");
+
   return (
-    <div className="flex h-dvh flex-col items-center justify-between overflow-hidden bg-white px-4 py-4 text-neutral-950">
-      <div className="flex w-full items-center justify-between text-sm">
+    <div className="dot-grid flex h-dvh flex-col items-center justify-between overflow-hidden bg-neutral-100 px-4 py-4 text-neutral-950">
+      <div className="flex w-full max-w-xl items-center justify-between">
         <Wordmark />
-        <span className="font-mono text-xs text-neutral-500">{status}</span>
+        <span className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 font-mono text-xs text-neutral-600">
+          <span className="relative flex size-2">
+            <span className={cn("absolute inline-flex size-full rounded-full opacity-60", live ? "animate-ping bg-brand" : "bg-red-500")} />
+            <span className={cn("relative inline-flex size-2 rounded-full", live ? "bg-brand" : "bg-red-500")} />
+          </span>
+          {status}
+        </span>
       </div>
 
-      <canvas
-        ref={canvas}
-        className="aspect-square !h-auto !w-[min(94vw,70dvh)] [image-rendering:pixelated]"
-        aria-label="Blok numarası ve hash'ini taşıyan QR kod"
-      />
+      {/* QR kartı: kartın içi tamamen sabit. Hareket yalnızca kartın dışında. */}
+      <div className="relative rounded-[28px] border border-neutral-200 bg-white p-[2.2vmin] shadow-[0_1px_0_0_rgb(0_0_0/0.04),0_30px_60px_-30px_rgb(0_0_0/0.25)]">
+        {["left-3 top-3 border-l-[3px] border-t-[3px] rounded-tl-xl", "right-3 top-3 border-r-[3px] border-t-[3px] rounded-tr-xl", "bottom-3 left-3 border-b-[3px] border-l-[3px] rounded-bl-xl", "bottom-3 right-3 border-b-[3px] border-r-[3px] rounded-br-xl"].map((c) => (
+          <span key={c} aria-hidden className={cn("absolute size-7 border-neutral-950", c)} />
+        ))}
+        <canvas
+          ref={canvas}
+          className="aspect-square !h-auto !w-[min(84vw,58dvh)] [image-rendering:pixelated]"
+          aria-label="Blok numarası ve hash'ini taşıyan QR kod"
+        />
+      </div>
 
-      <div className="flex flex-col items-center gap-1 pb-2">
-        <p className="tnum font-mono text-[9vmin] font-semibold leading-none tracking-tight">
-          {block ? block.number.toLocaleString("tr-TR") : "–"}
+      <div className="flex w-full max-w-xl flex-col items-center gap-3 pb-1">
+        {/* blok nabzı: her yeni blokta bir sonraki çubuk yanar */}
+        <div className="flex gap-1.5" aria-hidden>
+          {Array.from({ length: 12 }, (_, i) => (
+            <span
+              key={i}
+              className={cn(
+                "h-1.5 w-6 rounded-full transition-colors duration-150",
+                block && Number(block.number % 12n) === i ? "bg-brand" : "bg-neutral-300",
+              )}
+            />
+          ))}
+        </div>
+
+        <p className="tnum flex font-mono text-[9.5vmin] font-semibold leading-none tracking-tight" aria-live="off">
+          {digits.map((ch, i) => (
+            <span key={i} className="relative inline-flex h-[1em] overflow-hidden">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={ch}
+                  initial={{ y: "60%", opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: "-60%", opacity: 0 }}
+                  transition={{ duration: 0.12, ease: "easeOut" }}
+                >
+                  {ch}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+          ))}
         </p>
-        <p className="font-mono text-[3vmin] text-neutral-500">{block ? block.hash.slice(0, 18) : "Monad testnet"}</p>
+
+        <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[2.6vmin] text-neutral-600">
+          <span className="rounded-md border bg-white px-2 py-1">{block ? block.hash.slice(0, 18) : "0x…"}</span>
+          <span>blok hash'inin başı</span>
+        </div>
+        <p className="text-center text-[2.6vmin] text-neutral-500">Bu kod her blokta değişir. Çekim boyunca kadrajda tutun.</p>
       </div>
     </div>
   );

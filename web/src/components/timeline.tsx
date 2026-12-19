@@ -28,11 +28,14 @@ export function Timeline({
   active,
   onSelect,
   size = "md",
+  stagger = 0,
 }: {
   cells: Cell[];
   active?: number | null;
   onSelect?: (index: number) => void;
   size?: "sm" | "md";
+  /** Kareler arası gecikme (sn). 0: kare geldiği an belirir (canlı görünüm). */
+  stagger?: number;
 }) {
   return (
     <div
@@ -42,23 +45,24 @@ export function Timeline({
       )}
     >
       {cells.map((cell) => {
+        const delay = cell.index * stagger;
         const body = (
           <motion.button
             type="button"
             // Renk değişince kare yeniden doğar: "denetleniyor" → son renk geçişi görünür olur.
             key={`${cell.index}-${cell.color}`}
-            initial={{ opacity: 0, scale: 0.6 }}
+            initial={{ opacity: 0, scale: 0.3, y: 14, rotate: -10 }}
             animate={
               cell.color === "bad"
-                ? { opacity: 1, scale: 1, x: [0, -5, 5, -3, 3, 0] }
-                : { opacity: 1, scale: 1 }
+                ? { opacity: 1, scale: 1, y: 0, rotate: 0, x: [0, -6, 6, -4, 4, 0] }
+                : { opacity: 1, scale: 1, y: 0, rotate: 0 }
             }
             transition={{
               type: "spring",
-              stiffness: 420,
-              damping: 26,
-              delay: Math.min(cell.index * 0.018, 0.6),
-              x: { duration: 0.45, delay: Math.min(cell.index * 0.018, 0.6) + 0.15 },
+              stiffness: 520,
+              damping: 22,
+              delay,
+              x: { duration: 0.45, delay: delay + 0.2 },
             }}
             whileHover={onSelect ? { y: -2 } : undefined}
             onClick={() => onSelect?.(cell.index)}

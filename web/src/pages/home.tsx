@@ -65,7 +65,7 @@ function Demo() {
         </AnimatePresence>
       </div>
       <div className="mt-3 min-h-[92px]">
-        <Timeline cells={cells} size="sm" />
+        <Timeline cells={cells} size="sm" stagger={done ? 0.045 : 0} />
       </div>
     </div>
   );

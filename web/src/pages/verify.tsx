@@ -241,7 +241,7 @@ function Verify() {
                   {s.videoUrl ? "Bir kareye tıklayın: video o saniyeye gider" : "Her kare, zincire düşen bir mühür"}
                 </p>
               </div>
-              <Timeline cells={s.squares} active={active} onSelect={s.videoUrl ? seek : undefined} />
+              <Timeline cells={s.squares} active={active} onSelect={s.videoUrl ? seek : undefined} stagger={s.mode === "file" ? Math.min(0.09, 2.6 / Math.max(1, s.squares.length)) : 0} />
               <div className="mt-5 border-t pt-4">
                 <Legend />
               </div>
